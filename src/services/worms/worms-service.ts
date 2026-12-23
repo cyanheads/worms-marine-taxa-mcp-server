@@ -134,6 +134,9 @@ const attributeKeySchema = z.object({
   categoryId: numericKeyId,
 });
 
+/** Trailing headroom left below the 45 s tool deadline for single optional enrichment reads. */
+const optionalReserveMs = 1_000;
+
 /** WoRMS service; every method consumes the caller's existing absolute deadline. */
 export class WormsService {
   /** Retrieve positional ID records in one upstream batch. */
@@ -222,15 +225,20 @@ export class WormsService {
   }
   /** Retrieve optional common-name evidence without inventing absence on failure. */
   vernaculars(id: number, scope: WormsScope) {
-    return list(scope, `AphiaVernacularsByAphiaID/${id}`, new URLSearchParams(), (row) =>
-      checked(
-        vernacularSchema,
-        mapped(object(row), {
-          vernacular: 'vernacular',
-          languageCode: 'language_code',
-          language: 'language',
-        }),
-      ),
+    return list(
+      scope,
+      `AphiaVernacularsByAphiaID/${id}`,
+      new URLSearchParams(),
+      (row) =>
+        checked(
+          vernacularSchema,
+          mapped(object(row), {
+            vernacular: 'vernacular',
+            languageCode: 'language_code',
+            language: 'language',
+          }),
+        ),
+      { attemptTimeoutMs: 10_000, maxRetries: 1, deadlineReserveMs: optionalReserveMs },
     );
   }
   /** Retrieve the complete, unpaged source list of one taxon in source order; 204 is an empty list. */
@@ -253,7 +261,7 @@ export class WormsService {
             doi: 'doi',
           }),
         ),
-      { attemptTimeoutMs: 40_000, maxRetries: 0 },
+      { attemptTimeoutMs: 40_000, maxRetries: 0, deadlineReserveMs: optionalReserveMs },
     );
   }
   /** Validate and flatten the complete root-to-tip classification iteratively. */
@@ -292,6 +300,7 @@ export class WormsService {
         extant_only: String(extantOnly),
       }),
       (row) => checked(childSchema, normalizeRecord(row)),
+      { attemptTimeoutMs: 10_000, maxRetries: 1, deadlineReserveMs: optionalReserveMs },
     );
   }
   /** Retrieve the live rank vocabulary, retaining all rows and sparsity. */

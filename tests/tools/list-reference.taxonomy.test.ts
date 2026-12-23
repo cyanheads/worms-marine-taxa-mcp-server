@@ -1047,6 +1047,226 @@ describe('taxon retrieval', () => {
       ]);
     },
   );
+  const delayed = (ms: number, response: () => Response, init: RequestInit | undefined) =>
+    new Promise<Response>((resolve, reject) => {
+      if (init?.signal?.aborted) {
+        reject(init.signal.reason);
+        return;
+      }
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(init?.signal?.reason);
+      };
+      const timer = setTimeout(() => {
+        init?.signal?.removeEventListener('abort', onAbort);
+        resolve(response());
+      }, ms);
+      init?.signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  it('retains the primary record with sourcesError when prior work exceeds 5 s and the source read hangs', async () => {
+    const network = fakeFetch((url, init) =>
+      url.pathname === '/rest/AphiaRecordsByAphiaIDs'
+        ? delayed(6_000, () => Response.json([record(1)]), init)
+        : hang(init),
+    );
+    const result = await settle(
+      runToolContract(getTaxonTool, { aphiaIds: [1], includeSources: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      results: [
+        {
+          found: true,
+          record: { aphiaId: 1 },
+          sourcesError: {
+            reason: 'upstream_timeout',
+            recovery: declared(getTaxonTool, 'upstream_timeout').recovery,
+            retryable: true,
+          },
+        },
+      ],
+      nextSourceOffset: null,
+    });
+    expect(result.structuredContent).not.toHaveProperty('results.0.sources');
+    expect(result.structuredContent).not.toHaveProperty('results.0.sourceTotalCount');
+    expect(result.structuredContent).not.toHaveProperty('results.0.unfilteredSourceCount');
+    expect(network.calls.map((url) => url.pathname)).toEqual([
+      '/rest/AphiaRecordsByAphiaIDs',
+      '/rest/AphiaSourcesByAphiaID/1',
+    ]);
+  });
+  it('skips queuing the optional source read when remaining time is already inside the reserve', async () => {
+    const network = fakeFetch((url, init) => {
+      if (url.pathname !== '/rest/AphiaRecordsByAphiaIDs')
+        throw new Error(`Unexpected optional request ${url.pathname}`);
+      return delayed(
+        10,
+        () => {
+          vi.setSystemTime(Date.now() + 44_200);
+          return Response.json([record(1)]);
+        },
+        init,
+      );
+    });
+    const result = await settle(
+      runToolContract(getTaxonTool, { aphiaIds: [1], includeSources: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      results: [
+        {
+          found: true,
+          record: { aphiaId: 1 },
+          sourcesError: { reason: 'upstream_timeout', retryable: true },
+        },
+      ],
+    });
+    expect(network.calls.map((url) => url.pathname)).toEqual(['/rest/AphiaRecordsByAphiaIDs']);
+  });
+  it('retains the primary record when includeSources times out waiting in the shared pacer queue', async () => {
+    const abortBlockers = new AbortController();
+    const network = fakeFetch((url, init) => {
+      if (
+        url.pathname === '/rest/AphiaRecordsByAphiaIDs' &&
+        url.searchParams.get('aphiaids[]') === '1'
+      )
+        return delayed(500, () => Response.json([record(1)]), init);
+      return hang(init);
+    });
+    const taxonPending = runToolContract(getTaxonTool, { aphiaIds: [1], includeSources: true });
+    await vi.advanceTimersByTimeAsync(10);
+    // Queue five hanging calls ahead of the optional source read (5 × 10 s > 44 s reserve) so it stays queued past its deadline.
+    const blockers = [2, 3, 4, 5, 6].map((id) =>
+      runToolContract(
+        getTaxonTool,
+        { aphiaIds: [id] },
+        { context: { signal: abortBlockers.signal } },
+      ),
+    );
+    try {
+      await vi.advanceTimersByTimeAsync(44_500);
+      const taxonResult = await taxonPending;
+      expectParity(taxonResult);
+      expect(taxonResult.structuredContent).toMatchObject({
+        results: [
+          {
+            found: true,
+            record: { aphiaId: 1 },
+            sourcesError: {
+              reason: 'upstream_timeout',
+              recovery: declared(getTaxonTool, 'upstream_timeout').recovery,
+              retryable: true,
+            },
+          },
+        ],
+      });
+      expect(network.calls.map((url) => url.pathname)).not.toContain(
+        '/rest/AphiaSourcesByAphiaID/1',
+      );
+    } finally {
+      abortBlockers.abort();
+      await settle(Promise.all(blockers));
+    }
+  });
+  it.each([
+    [1_000, 39_000],
+    [6_000, 36_000],
+  ] as const)(
+    'returns sources after a %i ms record read and a %i ms bibliography response',
+    async (recordDelay, sourceDelay) => {
+      const liveSource = {
+        source_id: 42,
+        use: 'additional source',
+        reference: 'Integrated Taxonomic Information System (ITIS). ',
+        page: null,
+        url: 'https://www.marinespecies.org/aphia.php?p=sourcedetails&id=42',
+        link: 'http://www.itis.gov',
+        fulltext: null,
+        doi: null,
+      };
+      const network = fakeFetch((url, init) =>
+        url.pathname === '/rest/AphiaRecordsByAphiaIDs'
+          ? delayed(recordDelay, () => Response.json([record(137205)]), init)
+          : delayed(sourceDelay, () => Response.json([liveSource]), init),
+      );
+      const result = await settle(
+        runToolContract(getTaxonTool, { aphiaIds: [137205], includeSources: true }),
+      );
+      expectParity(result);
+      expect(result.structuredContent).toMatchObject({
+        results: [
+          {
+            found: true,
+            record: { aphiaId: 137205 },
+            sourceTotalCount: 1,
+            sources: [{ sourceId: 42, use: 'additional source' }],
+          },
+        ],
+      });
+      expect(result.structuredContent).not.toHaveProperty('results.0.sourcesError');
+      expect(network.calls.map((url) => url.pathname)).toEqual([
+        '/rest/AphiaRecordsByAphiaIDs',
+        '/rest/AphiaSourcesByAphiaID/137205',
+      ]);
+    },
+  );
+  it('retains the primary record when includeVernaculars hangs with less than 10 s left on the tool deadline', async () => {
+    const network = fakeFetch((url, init) => {
+      if (url.pathname === '/rest/AphiaRecordsByAphiaIDs') {
+        vi.setSystemTime(Date.now() + 37_000);
+        return Response.json([record(1)]);
+      }
+      return hang(init);
+    });
+    const result = await settle(
+      runToolContract(getTaxonTool, { aphiaIds: [1], includeVernaculars: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      results: [
+        {
+          found: true,
+          record: { aphiaId: 1 },
+          vernacularError: {
+            reason: 'upstream_timeout',
+            recovery: declared(getTaxonTool, 'upstream_timeout').recovery,
+            retryable: true,
+          },
+        },
+      ],
+    });
+    expect(network.calls.map((url) => url.pathname)).toEqual([
+      '/rest/AphiaRecordsByAphiaIDs',
+      '/rest/AphiaVernacularsByAphiaID/1',
+    ]);
+  });
+  it('preserves upstream_unavailable on includeVernaculars when retry backoff does not fit the reserve', async () => {
+    const network = fakeFetch((url) => {
+      if (url.pathname === '/rest/AphiaRecordsByAphiaIDs') {
+        vi.setSystemTime(Date.now() + 43_400);
+        return Response.json([record(1)]);
+      }
+      return new Response(null, { status: 503 });
+    });
+    const result = await settle(
+      runToolContract(getTaxonTool, { aphiaIds: [1], includeVernaculars: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      results: [
+        {
+          found: true,
+          record: { aphiaId: 1 },
+          vernacularError: {
+            reason: 'upstream_unavailable',
+            recovery: declared(getTaxonTool, 'upstream_unavailable').recovery,
+            retryable: true,
+          },
+        },
+      ],
+    });
+    expect(network.calls).toHaveLength(2);
+  });
   it.each([
     ['includeVernaculars', 'vernacularError'],
     ['includeSources', 'sourcesError'],
@@ -1442,6 +1662,62 @@ describe('classification', () => {
       }
     },
   );
+  it('retains lineage with childrenError when includeChildren hangs with less than 10 s left on the tool deadline', async () => {
+    const network = fakeFetch(
+      withStatus(null, (url, init) => {
+        if (url.pathname === '/rest/AphiaClassificationByAphiaID/1') {
+          vi.setSystemTime(Date.now() + 37_000);
+          return Response.json({ AphiaID: 1 });
+        }
+        return hang(init);
+      }),
+    );
+    const result = await settle(
+      runToolContract(getClassificationTool, { aphiaId: 1, includeChildren: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      found: true,
+      ranks: [{ aphiaId: 1 }],
+      childrenError: {
+        reason: 'upstream_timeout',
+        recovery: declared(getClassificationTool, 'upstream_timeout').recovery,
+        retryable: true,
+      },
+    });
+    expect(result.structuredContent).not.toHaveProperty('children');
+    expect(result.structuredContent).not.toHaveProperty('page');
+    expect(network.calls.map((url) => url.pathname)).toEqual([
+      '/rest/AphiaRecordByAphiaID/1',
+      '/rest/AphiaClassificationByAphiaID/1',
+      '/rest/AphiaChildrenByAphiaID/1',
+    ]);
+  });
+  it('preserves upstream_unavailable on includeChildren when retry backoff does not fit the reserve', async () => {
+    const network = fakeFetch(
+      withStatus(null, (url) => {
+        if (url.pathname === '/rest/AphiaClassificationByAphiaID/1') {
+          vi.setSystemTime(Date.now() + 43_400);
+          return Response.json({ AphiaID: 1 });
+        }
+        return new Response(null, { status: 503 });
+      }),
+    );
+    const result = await settle(
+      runToolContract(getClassificationTool, { aphiaId: 1, includeChildren: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      found: true,
+      ranks: [{ aphiaId: 1 }],
+      childrenError: {
+        reason: 'upstream_unavailable',
+        recovery: declared(getClassificationTool, 'upstream_unavailable').recovery,
+        retryable: true,
+      },
+    });
+    expect(network.calls).toHaveLength(3);
+  });
   it('normalizes a deep finite lineage iteratively and preserves all ranks', async () => {
     let tree: unknown = null;
     for (let index = 1200; index > 0; index--)

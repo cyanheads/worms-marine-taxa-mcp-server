@@ -328,4 +328,144 @@ describe('pacing and absolute lifetime', () => {
     });
     expect(network.calls).toHaveLength(1);
   });
+  it('ends a reserved optional request before the whole-tool deadline without aborting the scope', async () => {
+    const network = fakeFetch((_url, init) => hang(init));
+    using scope = new WormsScope(
+      createMockContext({ errors: contract('upstream_timeout', 'upstream_unavailable') }),
+    );
+    vi.advanceTimersByTime(6_000);
+    const error = await settle(
+      request(scope, 'AphiaSourcesByAphiaID/1', query, (data) => data, {
+        attemptTimeoutMs: 40_000,
+        maxRetries: 0,
+        deadlineReserveMs: 1_000,
+      }).catch((err: unknown) => err),
+    );
+    expect(scope.optionalError(error)).toMatchObject({
+      reason: 'upstream_timeout',
+      retryable: true,
+    });
+    expect(network.calls).toHaveLength(1);
+  });
+  it('fails fast without queuing when remaining tool time is already within deadlineReserveMs', async () => {
+    offline();
+    using scope = new WormsScope(createMockContext({ errors: contract('upstream_timeout') }));
+    vi.advanceTimersByTime(44_200);
+    const error = await settle(
+      request(scope, 'AphiaSourcesByAphiaID/1', query, (data) => data, {
+        attemptTimeoutMs: 40_000,
+        maxRetries: 0,
+        deadlineReserveMs: 1_000,
+      }).catch((err: unknown) => err),
+    );
+    expect(scope.optionalError(error)).toMatchObject({
+      reason: 'upstream_timeout',
+      retryable: true,
+    });
+  });
+  it('aborts a reserved optional request waiting in the pacer queue without aborting its scope', async () => {
+    const abortBlocker = new AbortController();
+    const network = fakeFetch((_url, init) => hang(init));
+    using blocker = new WormsScope(createMockContext({ signal: abortBlocker.signal }));
+    using scope = new WormsScope(createMockContext({ errors: contract('upstream_timeout') }));
+    const blocked = request(blocker, endpoint, query, (data) => data, {
+      attemptTimeoutMs: 45_000,
+      maxRetries: 0,
+    }).catch((err: unknown) => err);
+    try {
+      await vi.advanceTimersByTimeAsync(10);
+      const queued = request(scope, 'AphiaSourcesByAphiaID/1', query, (data) => data, {
+        attemptTimeoutMs: 40_000,
+        maxRetries: 0,
+        deadlineReserveMs: 1_000,
+      }).catch((err: unknown) => err);
+      await vi.advanceTimersByTimeAsync(44_000);
+      const error = await queued;
+      expect(scope.optionalError(error)).toMatchObject({
+        reason: 'upstream_timeout',
+        retryable: true,
+      });
+      expect(network.calls).toHaveLength(1);
+    } finally {
+      abortBlocker.abort();
+      await settle(blocked);
+    }
+  });
+  it('preserves a non-timeout upstream error when retry backoff does not fit inside deadlineReserveMs', async () => {
+    const network = fakeFetch(() => new Response(null, { status: 503 }));
+    using scope = new WormsScope(
+      createMockContext({ errors: contract('upstream_timeout', 'upstream_unavailable') }),
+    );
+    vi.advanceTimersByTime(43_500);
+    const error = await settle(
+      request(scope, 'AphiaVernacularsByAphiaID/1', query, (data) => data, {
+        attemptTimeoutMs: 10_000,
+        maxRetries: 1,
+        deadlineReserveMs: 1_000,
+      }).catch((err: unknown) => err),
+    );
+    expect(scope.optionalError(error)).toMatchObject({
+      reason: 'upstream_unavailable',
+      retryable: true,
+    });
+    expect(network.calls).toHaveLength(1);
+  });
+  it.each([
+    ['exceeds remaining', '5'],
+    ['lands on remaining', '1'],
+  ] as const)(
+    'preserves upstream_rate_limited when Retry-After %s near deadlineReserveMs',
+    async (_label, retryAfter) => {
+      const network = fakeFetch(
+        () => new Response(null, { status: 429, headers: { 'retry-after': retryAfter } }),
+      );
+      using scope = new WormsScope(
+        createMockContext({ errors: contract('upstream_timeout', 'upstream_rate_limited') }),
+      );
+      vi.advanceTimersByTime(43_000);
+      const error = await settle(
+        request(scope, 'AphiaVernacularsByAphiaID/1', query, (data) => data, {
+          attemptTimeoutMs: 10_000,
+          maxRetries: 1,
+          deadlineReserveMs: 1_000,
+        }).catch((err: unknown) => err),
+      );
+      expect(scope.optionalError(error)).toMatchObject({
+        reason: 'upstream_rate_limited',
+        retryable: true,
+      });
+      expect(network.calls).toHaveLength(1);
+    },
+  );
+  it('cancels a slow streaming body at deadlineReserveMs without aborting its scope', async () => {
+    const cancel = vi.fn();
+    const network = fakeFetch(
+      (_url, init) =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('[{"source_id":'));
+              init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason), {
+                once: true,
+              });
+            },
+            cancel,
+          }),
+        ),
+    );
+    using scope = new WormsScope(createMockContext({ errors: contract('upstream_timeout') }));
+    vi.advanceTimersByTime(6_000);
+    const error = await settle(
+      request(scope, 'AphiaSourcesByAphiaID/1', query, (data) => data, {
+        attemptTimeoutMs: 40_000,
+        maxRetries: 0,
+        deadlineReserveMs: 1_000,
+      }).catch((err: unknown) => err),
+    );
+    expect(scope.optionalError(error)).toMatchObject({
+      reason: 'upstream_timeout',
+      retryable: true,
+    });
+    expect(network.calls).toHaveLength(1);
+  });
 });

@@ -123,8 +123,15 @@ function statusReason(status: number): FailureReason {
   return status >= 500 ? 'upstream_unavailable' : 'invalid_upstream_response';
 }
 
-/** Time starts when a paced attempt begins. All attempts share the tool deadline. */
-export type RequestPolicy = { attemptTimeoutMs: number; maxRetries: number };
+/**
+ * Time starts when a paced attempt begins. All attempts share the tool deadline; single optional
+ * enrichment reads reserve trailing headroom so an individual timeout settles before scope expiry.
+ */
+export type RequestPolicy = {
+  attemptTimeoutMs: number;
+  maxRetries: number;
+  deadlineReserveMs?: number;
+};
 
 /** Fetch one allowlisted endpoint with bounded reading, validation and retries. */
 export async function request<T>(
@@ -138,16 +145,21 @@ export async function request<T>(
   if (!allowedEndpoint.test(endpoint)) throw new Error('Unsupported WoRMS endpoint.');
   for (const key of query.keys())
     if (!allowedQueryKeys.has(key)) throw new Error('Unsupported WoRMS query key.');
+  const reserveMs = policy.deadlineReserveMs ?? 0;
+  const budget = scope.expiresAt - Date.now() - reserveMs;
+  if (reserveMs > 0 && budget <= 0) throw failure('upstream_timeout');
   try {
     return await withRetry(
       ({ signal }) =>
         pacer.run(
           async (pacedSignal) => {
             scope.check();
+            const attemptRemaining = scope.expiresAt - Date.now() - reserveMs;
+            if (reserveMs > 0 && attemptRemaining <= 0) throw failure('upstream_timeout');
             const attemptController = new AbortController();
             const timer = setTimeout(
               () => attemptController.abort(failure('upstream_timeout')),
-              Math.min(policy.attemptTimeoutMs, scope.expiresAt - Date.now()),
+              Math.min(policy.attemptTimeoutMs, attemptRemaining),
             );
             const fetchSignal = AbortSignal.any([pacedSignal, attemptController.signal]);
             const live = () => {
@@ -226,7 +238,7 @@ export async function request<T>(
         ),
       {
         signal: scope.signal,
-        deadlineMs: Math.max(1, scope.expiresAt - Date.now()),
+        deadlineMs: Math.max(1, budget),
         maxRetries: policy.maxRetries,
         baseDelayMs: 1000,
         maxDelayMs: 45_000,
@@ -239,7 +251,17 @@ export async function request<T>(
     if (error instanceof McpError && error.data?.reason === 'pacer_shed')
       throw failure('upstream_rate_limited', 'WoRMS request queue is full.');
     if (error instanceof McpError && error.data?.reason === 'retry_deadline_exceeded') {
-      scope.controller.abort(failure('upstream_timeout'));
+      if (reserveMs === 0) {
+        scope.controller.abort(failure('upstream_timeout'));
+        throw failure('upstream_timeout');
+      }
+      const cause = error.cause;
+      if (cause instanceof McpError) {
+        if (cause.data?.reason === 'pacer_shed')
+          throw failure('upstream_rate_limited', 'WoRMS request queue is full.');
+        if (typeof cause.data?.reason === 'string' && Object.hasOwn(failures, cause.data.reason))
+          throw cause;
+      }
       throw failure('upstream_timeout');
     }
     throw error;
