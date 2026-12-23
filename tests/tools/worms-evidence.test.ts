@@ -256,26 +256,85 @@ describe('distribution evidence', () => {
     });
   });
   it.each([{}, { occurrence: 'Established' }])(
-    'reports empty evidence for %j without claiming absence or suggesting the same rows',
+    'suggests includeSynonyms for a confirmed accepted taxon with zero rows (%j) without checking the AphiaID again',
     async (filter) => {
       const network = fakeFetch(
         withStatus(
-          record(1298345, { status: 'accepted' }),
+          record(1, { status: 'accepted', valid_AphiaID: 1 }),
           () => new Response(null, { status: 204 }),
         ),
       );
-      const result = await settle(
-        runToolContract(getDistributionsTool, { aphiaId: 1298345, ...filter }),
-      );
+      const result = await settle(runToolContract(getDistributionsTool, { aphiaId: 1, ...filter }));
       expectEvidence(result);
       expect(network.calls).toHaveLength(2);
       expect(result.structuredContent).toMatchObject({
+        found: true,
         unfilteredCount: 0,
         filteredCount: 0,
         distributions: [],
         echo: filter,
-        notice: 'Call worms_get_taxon to check the AphiaID.',
+        notice:
+          "Call worms_get_distributions with includeSynonyms: true to combine the accepted taxon's records with its synonyms'.",
       });
+    },
+  );
+  it.each([
+    [
+      'unaccepted',
+      {
+        AphiaID: 1298345,
+        url: 'https://www.marinespecies.org/aphia.php?p=taxdetails&id=1298345',
+        scientificname: 'Testudo caretta',
+        authority: 'Linnaeus, 1758',
+        status: 'unaccepted',
+        unacceptreason: null,
+        taxonRankID: 220,
+        rank: 'Species',
+        valid_AphiaID: 137205,
+        valid_name: 'Caretta caretta',
+        valid_authority: '(Linnaeus, 1758)',
+        parentNameUsageID: 1298343,
+        originalNameUsageID: 1298345,
+        kingdom: 'Animalia',
+        phylum: 'Chordata',
+        class: null,
+        order: 'Testudines',
+        family: 'Testudinidae',
+        genus: 'Testudo',
+        isMarine: 1,
+      },
+      1298345,
+      "AphiaID 1298345 is not the accepted name; WoRMS links it to accepted AphiaID 137205. Call worms_get_distributions with aphiaId: 137205, or with includeSynonyms: true to combine the accepted taxon's records with its synonyms'.",
+    ],
+    [
+      'alternative representation',
+      record(100, { status: 'alternative representation', valid_AphiaID: 200 }),
+      100,
+      "AphiaID 100 is an accepted alternative representation; WoRMS links it to preferred AphiaID 200. Call worms_get_distributions with aphiaId: 200, or with includeSynonyms: true to combine the accepted taxon's records with its synonyms'.",
+    ],
+    [
+      'unlinked non-accepted',
+      record(300, { status: 'nomen dubium', valid_AphiaID: null }),
+      300,
+      'WoRMS links no accepted taxon to AphiaID 300; call worms_get_taxon with aphiaIds: [300] to inspect its status.',
+    ],
+  ] as const)(
+    'keeps only the status notice when a confirmed %s record has zero distributions',
+    async (_label, statusRow, aphiaId, expectedNotice) => {
+      const network = fakeFetch(withStatus(statusRow, () => new Response(null, { status: 204 })));
+      const result = await settle(runToolContract(getDistributionsTool, { aphiaId }));
+      expectEvidence(result);
+      expect(network.calls).toHaveLength(2);
+      expect(result.structuredContent).toMatchObject({
+        found: true,
+        unfilteredCount: 0,
+        filteredCount: 0,
+        distributions: [],
+        notice: expectedNotice,
+      });
+      expect((result.structuredContent as { notice: string }).notice).not.toContain(
+        'check the AphiaID',
+      );
     },
   );
   it.each([
@@ -283,7 +342,7 @@ describe('distribution evidence', () => {
     [{ establishmentMeans: 'Native' }, true],
     [{ recordStatus: 'doubtful' }, false],
   ] as const)(
-    'distinguishes zero local matches from zero upstream rows for %j',
+    'distinguishes zero local matches from zero upstream rows for %j without repeating the record check',
     async (filter, pointsToTerms) => {
       fakeFetch(
         withStatus(statusForOne, () =>
@@ -296,15 +355,17 @@ describe('distribution evidence', () => {
       const result = await settle(runToolContract(getDistributionsTool, { aphiaId: 1, ...filter }));
       expectEvidence(result);
       expect(result.structuredContent).toMatchObject({
+        found: true,
         unfilteredCount: 2,
         filteredCount: 0,
         distributions: [],
         echo: filter,
         notice: expect.stringMatching(
-          /^Call worms_get_distributions without filters to inspect recorded distributions, or worms_get_taxon to check the AphiaID\./,
+          /^Call worms_get_distributions without filters to inspect recorded distributions\./,
         ),
       });
       const { notice } = result.structuredContent as { notice: string };
+      expect(notice).not.toContain('worms_get_taxon');
       if (pointsToTerms)
         expect(
           notice.endsWith(
@@ -312,6 +373,41 @@ describe('distribution evidence', () => {
           ),
         ).toBe(true);
       else expect(notice).not.toContain('distribution_terms');
+    },
+  );
+  it.each([
+    [{}, 'Call worms_get_taxon to check the AphiaID.', []],
+    [{ occurrence: 'Established' }, 'Call worms_get_taxon to check the AphiaID.', []],
+    [
+      { recordStatus: 'doubtful' },
+      'Call worms_get_distributions without filters to inspect recorded distributions, or worms_get_taxon to check the AphiaID.',
+      [{ locality: 'North Sea', recordStatus: 'valid' }],
+    ],
+    [
+      { occurrence: 'absent' },
+      'Call worms_get_distributions without filters to inspect recorded distributions, or worms_get_taxon to check the AphiaID. Call worms_list_reference with topic: distribution_terms for observed filter values.',
+      [{ locality: 'North Sea', occurrence: 'Established' }],
+    ],
+  ] as const)(
+    'retains the record-check clause when found is null (status read failed) for %j',
+    async (filter, expectedNotice, upstreamRows) => {
+      fakeFetch((url) =>
+        url.pathname === '/rest/AphiaRecordByAphiaID/1'
+          ? new Response(null, { status: 403 })
+          : upstreamRows.length
+            ? Response.json(upstreamRows)
+            : new Response(null, { status: 204 }),
+      );
+      const result = await settle(runToolContract(getDistributionsTool, { aphiaId: 1, ...filter }));
+      expectParity(result);
+      expect(result.structuredContent).toMatchObject({
+        found: null,
+        statusError: { reason: 'upstream_access_denied' },
+        unfilteredCount: upstreamRows.length,
+        filteredCount: 0,
+        distributions: [],
+        notice: expectedNotice,
+      });
     },
   );
 });
@@ -1209,7 +1305,7 @@ describe('taxonomic status on evidence tools', () => {
       tool: getDistributionsTool,
       evidence: '/rest/AphiaDistributionsByAphiaID',
       retry: 'worms_get_distributions with aphiaId: 137205',
-      empty: 'worms_get_taxon to check the AphiaID',
+      empty: null,
     },
     traits: {
       tool: getTraitsTool,
@@ -1250,6 +1346,7 @@ describe('taxonomic status on evidence tools', () => {
       if (name === 'distributions') {
         expect(data.notice).toContain('includeSynonyms: true');
         expect(data.notice).not.toContain('without filters');
+        expect(data.notice).not.toContain('worms_get_taxon');
       }
       for (const upstreamText of ['Testudo', 'Caretta', 'superseded'])
         expect(data.notice).not.toContain(upstreamText);
@@ -1699,11 +1796,12 @@ describe('distribution synonym union', () => {
       const result = await union({ aphiaId: 1, synonymOffset });
       expectParity(result);
       expect(result.structuredContent).toMatchObject({
+        found: true,
         distributions: [],
         unfilteredCount: 0,
         synonymUnion: { synonymOffset, synonymAphiaIds: window, nextSynonymOffset: next },
-        notice: 'Call worms_get_taxon to check the AphiaID.',
       });
+      expect(result.structuredContent).not.toHaveProperty('notice');
       expect(network.calls.map(pathOf)).toEqual([
         '/rest/AphiaRecordByAphiaID/1',
         `/rest/AphiaSynonymsByAphiaID/1?offset=${page}`,
@@ -1711,6 +1809,60 @@ describe('distribution synonym union', () => {
       ]);
     },
   );
+  it('omits the record check in union mode for an unaccepted empty window and a filtered-to-empty window', async () => {
+    upstream({
+      records: { 1298345: record(1298345, { status: 'unaccepted', valid_AphiaID: 137205 }) },
+      synonyms: { 137205: [] },
+    });
+    const emptyUnion = await union({ aphiaId: 1298345 });
+    expectParity(emptyUnion);
+    expect(emptyUnion.structuredContent).toMatchObject({
+      found: true,
+      unfilteredCount: 0,
+      filteredCount: 0,
+      notice:
+        'AphiaID 1298345 is not the accepted name; these rows combine accepted AphiaID 137205 and its synonyms.',
+    });
+    upstream({
+      records: { 1298345: record(1298345, { status: 'unaccepted', valid_AphiaID: 137205 }) },
+      synonyms: { 137205: [] },
+      distributions: { 137205: [{ locality: 'Atlantic Ocean', occurrence: 'Established' }] },
+    });
+    const filteredUnion = await union({ aphiaId: 1298345, occurrence: 'absent' });
+    expectParity(filteredUnion);
+    expect(filteredUnion.structuredContent).toMatchObject({
+      found: true,
+      unfilteredCount: 1,
+      filteredCount: 0,
+      notice:
+        'AphiaID 1298345 is not the accepted name; these rows combine accepted AphiaID 137205 and its synonyms. Call worms_get_distributions without filters to inspect recorded distributions. Call worms_list_reference with topic: distribution_terms for observed filter values.',
+    });
+    upstream({
+      records: { 100: record(100, { status: 'alternative representation', valid_AphiaID: 200 }) },
+      synonyms: { 200: [] },
+    });
+    const altEmptyUnion = await union({ aphiaId: 100 });
+    expectParity(altEmptyUnion);
+    expect(altEmptyUnion.structuredContent).toMatchObject({
+      found: true,
+      unfilteredCount: 0,
+      filteredCount: 0,
+      notice:
+        'AphiaID 100 is an accepted alternative representation; these rows combine preferred AphiaID 200 and its synonyms.',
+    });
+    upstream({
+      records: { 300: record(300, { status: 'nomen dubium', valid_AphiaID: null }) },
+    });
+    const unlinkedEmptyUnion = await union({ aphiaId: 300 });
+    expectParity(unlinkedEmptyUnion);
+    expect(unlinkedEmptyUnion.structuredContent).toMatchObject({
+      found: true,
+      unfilteredCount: 0,
+      filteredCount: 0,
+      notice:
+        'WoRMS links no accepted taxon to AphiaID 300, so these are its own rows and no synonyms were read; call worms_get_taxon with aphiaIds: [300] to inspect its status.',
+    });
+  });
   it.each([
     [403, 'upstream_access_denied', false],
     [503, 'upstream_unavailable', true],

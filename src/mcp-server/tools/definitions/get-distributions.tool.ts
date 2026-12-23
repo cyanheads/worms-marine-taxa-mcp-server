@@ -316,10 +316,18 @@ export const getDistributionsTool = tool('worms_get_distributions', {
       notices.push(missingTaxonNotice(input.aphiaId));
     } else if (distributions.length === 0) {
       if (rows.length === 0) {
-        notices.push('Call worms_get_taxon to check the AphiaID.');
+        if (found === null) {
+          notices.push('Call worms_get_taxon to check the AphiaID.');
+        } else if (!input.includeSynonyms && !statusFragment) {
+          notices.push(
+            "Call worms_get_distributions with includeSynonyms: true to combine the accepted taxon's records with its synonyms'.",
+          );
+        }
       } else {
         notices.push(
-          'Call worms_get_distributions without filters to inspect recorded distributions, or worms_get_taxon to check the AphiaID.',
+          found === null
+            ? 'Call worms_get_distributions without filters to inspect recorded distributions, or worms_get_taxon to check the AphiaID.'
+            : 'Call worms_get_distributions without filters to inspect recorded distributions.',
         );
         if (textFilters.length > 0)
           notices.push(
