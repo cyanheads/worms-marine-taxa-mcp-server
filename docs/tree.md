@@ -1,6 +1,6 @@
 # worms-marine-taxa-mcp-server - Directory Structure
 
-Generated on: 2026-11-21 17:02:55
+Generated on: 2026-12-23 18:04:45
 
 ```text
 worms-marine-taxa-mcp-server/
@@ -208,6 +208,7 @@ worms-marine-taxa-mcp-server/
 ├── server.json
 ├── tsconfig.build.json
 ├── tsconfig.json
+├── tsconfig.scripts.json
 └── vitest.config.ts
 ```
 
