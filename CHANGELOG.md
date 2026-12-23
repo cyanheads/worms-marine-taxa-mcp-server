@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.2.2](changelog/0.2.x/0.2.2.md) — 2026-12-23
+
+Reserve a 1-second deadline margin on optional enrichment reads, refine confirmed-taxon empty distribution notices, and add opt-in usage reporting.
+
 ## [0.2.1](changelog/0.2.x/0.2.1.md) — 2026-11-21
 
 Match fuzzy taxon names by authorship and distinguish missing AphiaIDs from records with no evidence.
