@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/Version-0.2.2-blue.svg?style=flat-square)](./CHANGELOG.md) [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg?style=flat-square)](./LICENSE) [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/users/cyanheads/packages/container/package/worms-marine-taxa-mcp-server) [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-^2.5.0-green.svg?style=flat-square)](https://modelcontextprotocol.io/) [![npm](https://img.shields.io/npm/v/@cyanheads/worms-marine-taxa-mcp-server?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/@cyanheads/worms-marine-taxa-mcp-server) [![TypeScript](https://img.shields.io/badge/TypeScript-^7.1.2-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/) [![Bun](https://img.shields.io/badge/Bun-v1.4.4-blueviolet.svg?style=flat-square)](https://bun.sh/)
+[![Version](https://img.shields.io/badge/Version-0.2.2-blue.svg?style=flat-square)](./CHANGELOG.md) [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg?style=flat-square)](./LICENSE) [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/users/cyanheads/packages/container/package/worms-marine-taxa-mcp-server) [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-^2.6.0-green.svg?style=flat-square)](https://modelcontextprotocol.io/) [![npm](https://img.shields.io/npm/v/@cyanheads/worms-marine-taxa-mcp-server?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/@cyanheads/worms-marine-taxa-mcp-server) [![TypeScript](https://img.shields.io/badge/TypeScript-^7.1.2-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/) [![Bun](https://img.shields.io/badge/Bun-v1.5.0-blueviolet.svg?style=flat-square)](https://bun.sh/)
 
 </div>
 
@@ -39,10 +39,10 @@ Every AphiaID selector accepts a positive safe integer, a decimal string, or a c
 |:---|:---|
 | `worms_resolve_taxon` | Resolve scientific names (exact or fuzzy) or one common name to AphiaIDs, with accepted-name links |
 | `worms_get_taxon` | Fetch full Aphia records by AphiaID, optionally with common names or sources |
-| `worms_get_classification` | Fetch the root-to-tip classification, optionally with direct children |
+| `worms_get_classification` | Fetch the root-to-tip classification, optionally with direct children or descendants at a chosen rank |
 | `worms_get_synonyms` | List synonyms of the accepted taxon behind an AphiaID |
-| `worms_get_distributions` | Fetch recorded distributions, filtered by status, establishment means, invasiveness, or occurrence |
-| `worms_get_traits` | Fetch attribute trees (body size, functional group, conservation listings) with sources and inheritance |
+| `worms_get_distributions` | Fetch recorded distributions with value counts, optional synonym union, source links, and local filters |
+| `worms_get_traits` | Fetch attribute trees (body size, functional group, IUCN Red List category) with sources and inheritance |
 | `worms_crosswalk_id` | Map an AphiaID to nine external identifier systems, or reverse an external ID |
 | `worms_list_reference` | List identifier systems, statuses, environment flags, distribution filter values, ranks, and trait definitions |
 
@@ -50,71 +50,64 @@ Every AphiaID selector accepts a positive safe integer, a decimal string, or a c
 
 ### `worms_resolve_taxon` <sub>tool</sub>
 
-- A nonempty `names` list (no total-input ceiling, at most 50 per upstream request) or one `vernacular`, never both. `fuzzy: true` opts into TAXAMATCH matching; `marineOnly` and `extantOnly` default to `true` for names. Vernacular search matches a whole recorded common name, or with `vernacularMatch: "contains"` every recorded name containing the text (`grouper` finds no exact match but many by contains); it applies neither filter
-- With `fuzzy: true`, set `matchAuthority: true` to require matching supplied authorship. It defaults to `false` in fuzzy mode. Incomplete authorship can miss under strict matching. Omit `matchAuthority` for exact and vernacular searches
-- Each result keeps its `inputIndex` (duplicates included), every match with any kingdom, status, and accepted-name fields WoRMS supplies, and a `guidance` line on a miss. Continue with `nextInputOffset` and `nextMatchOffset`, keeping the matching options unchanged
-- Vernacular results page with the upstream `offset` (1-based, steps of 50) and the local `resultOffset`
+- A nonempty `names` list (no total-input ceiling, at most 50 per upstream request) or one `vernacular`, never both; underscores and whitespace runs normalize to single spaces (exact mode escapes `%` literally; vernacular rejects `%`, `/`, `\`), and an empty offset-1 vernacular search retries once on apostrophe/dash punctuation variants
+- `fuzzy: true` opts into TAXAMATCH matching (with optional `matchAuthority: true` for strict authorship); `marineOnly` and `extantOnly` default to `true` for names; `vernacularMatch` (`exact` or `contains`, ignoring case and surrounding whitespace) applies to vernacular search, which cannot filter habitat or extinction
+- Paged by `limit` (default `25`, cap `1000`); resume scientific matches with `nextInputOffset` and `nextMatchOffset` (preserving duplicates and `inputIndex`), or vernacular results with `resultOffset` within an upstream `offset` (steps of 50) before advancing `page.nextOffset`
 
 ---
 
 ### `worms_get_taxon` <sub>tool</sub>
 
-- A nonempty `aphiaIds` list with no total-input ceiling, at most 50 fetched per request; continue with `nextInputOffset` using the unchanged list. Unknown IDs stay in position as `found: false`; every submitted element is validated before fetching
-- `includeVernaculars: true` (one ID only) adds common names, paged with `vernacularOffset`; a failed lookup returns `vernacularError` beside the record
-- `includeSources: true` (one ID only, not with `includeVernaculars`) adds the taxon's sources, such as its `original description` and `basis of record`, with `reference`, `page`, `url`, `link`, `fulltext`, and `doi` verbatim. Optional `sourceUse: "original description"` filters whole use values ignoring case before `sourceOffset` and the byte budget; blanks omit the filter, populated values stay untrimmed. Continue `nextSourceOffset` with unchanged options to repeat the full primary record and reconstruct every selected row in order
-- Successful source results report `sourceTotalCount` for the complete selected bibliography and `unfilteredSourceCount` only with an effective filter. Notices distinguish no matching use, an empty bibliography, and a past-end offset. A failed lookup returns `sourcesError` beside the record without counts; `sourceUse` is inactive without `includeSources`
+- A nonempty `aphiaIds` list with no total-input ceiling (at most 50 fetched per call), paged by `limit` (default `10`, cap `50` for records; default `25`, cap `1000` for nested vernaculars or sources); unknown IDs stay in position as `found: false`
+- `includeVernaculars: true` or `includeSources: true` (one ID only, never both) pages common names (`vernacularOffset`) or sources (`sourceOffset`), repeating the full primary record; optional `sourceUse` (e.g. `original description`) filters whole values ignoring case and surrounding whitespace before slicing and reports `sourceTotalCount` (plus `unfilteredSourceCount` when filtered)
+- Failed optional lookups return `vernacularError` or `sourcesError` beside the record without discarding it
 
 ---
 
 ### `worms_get_classification` <sub>tool</sub>
 
-- One `aphiaId`; `ranks` is the root-to-tip lineage, with `found: false` when WoRMS has none
-- `includeChildren: true` adds one 50-row page of direct children (`offset`, `marineOnly`, `extantOnly`), with authorship and accepted-name links where supplied. An empty upstream page can suggest relaxing active filters or returning to the first page. A failed children lookup returns `childrenError` beside the lineage
-- The submitted AphiaID keeps its own recorded lineage. A `notice` names its linked accepted AphiaID, or the preferred AphiaID for an accepted alternative representation; a failed status lookup returns `statusError` beside the lineage
+- One `aphiaId`; `ranks` is the root-to-tip lineage (`found: false` when absent), paged together with fetched children or descendants by `resultOffset` and `limit` (default `25`, cap `1000`)
+- `includeChildren: true` adds one 50-row page of direct children (`offset`, `marineOnly`, `extantOnly`), or descendants at a chosen `descendantRank` (e.g. `Species`, `Genus`; valid names in `worms_list_reference` topic `ranks`) filtered locally with `filteredOutChildrenCount` reported and `page.nextOffset` tracking raw upstream rows (descendant rows include every taxonomic status — follow `validAphiaId`)
+- The submitted AphiaID keeps its own recorded lineage; `notice` names any linked accepted or preferred AphiaID, and failed optional lookups settle in `childrenError` or `statusError`
 
 ---
 
 ### `worms_get_synonyms` <sub>tool</sub>
 
-- One `aphiaId`, accepted or not: synonyms are listed for its accepted taxon (`validAphiaId`), 50 per upstream `offset`
-- `found` and `guidance` separate a missing taxon from a name with no known accepted ID
+- One `aphiaId`, accepted or not: lists synonyms of its accepted taxon (`validAphiaId`), 50 per upstream `offset`, paged locally by `resultOffset` and `limit` (default `25`, cap `50`)
+- `found` and `guidance` separate a missing taxon from a present name with no linked accepted ID
 
 ---
 
 ### `worms_get_distributions` <sub>tool</sub>
 
-- One `aphiaId`; optional `recordStatus` (`valid`, `doubtful`, `inaccurate`), `establishmentMeans`, `invasiveness`, and `occurrence` filters combine with AND. `recordStatus` ignores case and surrounding whitespace and echoes its lowercase code; the others match case-insensitive whole values without trimming populated strings, with observed values in `worms_list_reference` topic `distribution_terms`. Blank filters are omitted
-- `found: true` confirms the taxon record even when no distributions are returned. A confirmed missing record gives `found: false` and resolver guidance. A failed optional status read gives `found: null` and `statusError` beside the rows. Synonym union requires the status read to succeed
-- Reports `unfilteredCount` and `filteredCount`; rows carry the locality, its MarineRegions `locationId`, and status fields in source order
-- WoRMS attaches records to individual name usages, so by default the tool reads that AphiaID's own records. `includeSynonyms: true` combines the accepted taxon's records with those of its synonyms, 10 synonyms per call, each row tagged `sourceAphiaId`; `synonymUnion` reports the window, the `nextSynonymOffset` to continue from, and any `failedSynonyms`
-- A `notice` names the linked accepted AphiaID or the preferred AphiaID for an accepted alternative representation
+- One `aphiaId`, paged by `resultOffset` and `limit` (default `25`, cap `1000`); conjunctive local filters on `recordStatus` (`valid`, `doubtful`, `inaccurate`), `qualityStatus` (`checked`, `trusted`, `unreviewed`), `place` (whole-word phrase across `locality` and `higherGeography` normalized for case, accents, and punctuation against MarineRegions names), and case- and edge-whitespace-insensitive whole-value `establishmentMeans`, `invasiveness`, and `occurrence` (vocabulary in `worms_list_reference` topic `distribution_terms`)
+- Reports `unfilteredCount`, `filteredCount`, and pre-filter `valueCounts` across the five status and vocabulary fields (grouping omitted and null under `null`); non-presence `occurrence` statuses (`Absent`, `Eradicated`, `Extirpated`, `Recorded in error`) remain in results and are counted in `notice` before pagination
+- `includeSynonyms: true` combines the accepted taxon's records with up to 10 synonyms per call (`sourceAphiaId`, `synonymUnion`, `failedSynonyms`), and `includeSources: true` attaches `distributionId`, `sourceId`, and `sourceUrl` via `AphiaRecordFullByAphiaID` (settling optional failures in `sourcesError` and counting unattributed differing-REST duplicate keys in `notice`); `found`, `statusError`, and `notice` report taxon existence and accepted/preferred links
 
 ---
 
 ### `worms_get_traits` <sub>tool</sub>
 
-- One `aphiaId`; `includeInherited` (default `true`) adds attributes recorded on higher taxa. On an accepted taxon WoRMS also returns attributes recorded on its synonyms whatever `includeInherited` is set to; `inheritedFrom` names the source taxon in both cases
-- `found: true` confirms the taxon record even when no attributes are returned. A confirmed missing record gives `found: false` and resolver guidance. A failed optional status read gives `found: null` and `statusError` beside the attributes
-- A `notice` names the linked accepted AphiaID or the preferred AphiaID for an accepted alternative representation
-- Every node keeps `nodeIndex`, `parentIndex`, and `depth` from the full tree, so units and qualifiers stay attached to their values across pages; values and references are verbatim
-- `measurementType` (case-insensitive whole value, such as `Body size`) keeps each matching node with its subtree and ancestors, indices unchanged; `totalCount` counts that set and `unfilteredCount` the whole tree
+- One `aphiaId`, paged by `resultOffset` and `limit` (default `25`, cap `1000`); `includeInherited` (default `true`) adds higher-taxon attributes, and accepted taxa also return synonym-attached attributes marked in `inheritedFrom`
+- Every node keeps `nodeIndex`, `parentIndex`, and `depth` from the complete tree; `measurementType` (case- and edge-whitespace-insensitive whole value, e.g. `Body size` or `IUCN Red List Category`) keeps matching nodes with their subtrees and ancestors (`unfilteredCount` vs `totalCount`). For Red List status, query `measurementType: "IUCN Red List Category"`, quote `Year Assessed` (and `Criteria` when present), note possible later IUCN reassessment, and treat empty results as WoRMS recording no category rather than proving unassessed
+- Consistent non-empty citations lift once per page into top-level `references[]` keyed by `sourceId` (sourceless, empty, or conflicting citations stay inline); `found`, `statusError`, and `notice` report record existence and accepted/preferred links
 
 ---
 
 ### `worms_crosswalk_id` <sub>tool</sub>
 
-- Exactly one of `aphiaId` (forward) or `externalId` with `type` (reverse). Forward reads one `type` or all nine: `algaebase`, `bold`, `dyntaxa`, `fishbase`, `iucn`, `lsid`, `ncbi`, `tsn`, `gisd`
-- Forward returns IDs for the submitted name usage, with complete fetched counts in `typeTotals` and individual lookup failures in `failedTypes` when at least one type answered. If a confirmed taxon has a zero-total type, follow the guidance to check its synonyms for that same type. A linked accepted or preferred AphiaID is reported in `notice`
-- Forward `found` is `true` for a confirmed record, `false` for a confirmed miss, or `null` with `statusError` if the record check failed and identifier lookup continued. Reverse returns `found` and the full record on a hit. IDs stay opaque strings, leading zeros included
+- Exactly one of `aphiaId` (forward, one `type` or all nine: `algaebase`, `bold`, `dyntaxa`, `fishbase`, `iucn`, `lsid`, `ncbi`, `tsn`, `gisd`, paged by `resultOffset` and `limit` default `25` / cap `1000`) or `externalId` with `type` (reverse; trims edge whitespace and rejects `%`, `_`, `/`, `\`, `.`, `..`)
+- Forward returns `ids`, complete `typeTotals`, and `failedTypes` alongside `found`, `statusError`, and accepted/preferred notices, guiding zero-total types to `worms_get_synonyms`; reverse returns `found` and the full record, keeping IDs as opaque strings
+- IUCN identifiers are not threat categories; for the Red List category WoRMS records, call `worms_get_traits` with `measurementType: "IUCN Red List Category"`
 
 ---
 
 ### `worms_list_reference` <sub>tool</sub>
 
-- `topic`: `external_id_types`, `statuses`, `environment_flags`, and `distribution_terms` are served offline; `ranks` and `trait_types` are read live
-- `statuses` covers the 28 statuses the WoRMS manual and REST API document, each with a one-line meaning and a `group` (`accepted`, `unaccepted`, `uncertain`, `technical`). A record's status can be the specific reason itself, such as `junior subjective synonym`, so test the group rather than `status === "unaccepted"`; the guide is non-exhaustive
-- `distribution_terms` lists the `establishmentMeans`, `invasiveness`, and `occurrence` values observed in WoRMS distributions, for the whole-value filters of `worms_get_distributions`; the lists are non-exhaustive
-- Pages with `resultOffset`; trait definitions keep their tree indices across pages
+- `topic`: `external_id_types`, `statuses`, `environment_flags`, and `distribution_terms` are served offline; `ranks` and `trait_types` are read live; paged by `resultOffset` and `limit` (default `25`, cap `1000`)
+- `statuses` covers 28 documented statuses grouped as `accepted`, `unaccepted`, `uncertain`, or `technical` (non-exhaustive); `distribution_terms` lists observed and WRiMS-published filter values for `establishmentMeans`, `invasiveness` (with WRiMS and WoRMS SKOS definitions), and `occurrence` (with `nonPresenceValues`)
+- `external_id_types` documents the nine codes and routes Red List queries to `worms_get_traits` (`IUCN Red List Category`); `trait_types` retains preorder tree indices across pages
 
 ## Features
 
@@ -129,7 +122,7 @@ WoRMS-specific:
 
 Agent-friendly output:
 
-- Byte-bounded pages: reads return whole items within a 24,000-byte response and name the next offset (`nextResultOffset`, `nextInputOffset`, upstream `page.nextOffset`); a full 50-row upstream page reports `hasMore: null` rather than guessing
+- Count-based paging: every tool pages whole items by caller-set `limit` (default `25`, or `10` for `worms_get_taxon` records; values above the tool cap clamp with a notice) and names the next offset (`nextResultOffset`, `nextInputOffset`, upstream `page.nextOffset`); a full 50-row upstream page reports `hasMore: null` rather than guessing
 - Unknown stays unknown: null and absent fields pass through, a null environment flag means not recorded, and empty evidence never claims biological absence
 - Partial failure: optional lookups (`vernacularError`, `sourcesError`, `childrenError`, `statusError`), synonym-union `failedSynonyms`, and crosswalk `failedTypes` keep the data that did arrive, with typed reasons and recovery hints
 
@@ -190,7 +183,7 @@ When on, the server sends a summary to `https://telemetry.cyanheads.com/v1/repor
 
 ### Local development
 
-Requires [Bun v1.4.4](https://bun.sh/) or higher (or Node.js v24+).
+Requires [Bun v1.5.0](https://bun.sh/) or higher (or Node.js v24+).
 
 - **Clone and install:**
 
@@ -231,7 +224,7 @@ The image defaults to HTTP transport, stateless session mode, and logs to `/var/
 | Directory | Purpose |
 |:---|:---|
 | `src/mcp-server/tools/definitions` | Tool definitions (`*.tool.ts`). Eight read-only tools. |
-| `src/services/worms` | WoRMS service: paced transport, normalization, domain schemas, response budgeting, and formatting. |
+| `src/services/worms` | WoRMS service: paced transport, selector normalization, rank lookup, distribution matching and source joins, domain schemas, count-based pagination, and formatting. |
 | `docs/` | Design contract (`design.md`) and the generated directory tree. |
 | `tests/` | Service, tool-contract, and JSON-RPC integration tests. |
 
