@@ -415,7 +415,7 @@ export function parseFullRecordDistributions(
     if (!(index % 256)) onTick?.();
     const raw = data[index] as Record<string, unknown>;
     const types = Object.hasOwn(raw, '@type') ? raw['@type'] : undefined;
-    if (!Array.isArray(types) || !types.includes(DISTRIBUTION_TYPE)) continue;
+    if (!Array.isArray(types) || !types.some((entry) => entry === DISTRIBUTION_TYPE)) continue;
 
     const rawId = Object.hasOwn(raw, '@id') ? raw['@id'] : undefined;
     if (typeof rawId !== 'string')
