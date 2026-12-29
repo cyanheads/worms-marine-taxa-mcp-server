@@ -1,6 +1,6 @@
 # worms-marine-taxa-mcp-server - Directory Structure
 
-Generated on: 2026-12-23 18:04:45
+Generated on: 2026-12-29 01:17:12
 
 ```text
 worms-marine-taxa-mcp-server/
@@ -26,6 +26,7 @@ worms-marine-taxa-mcp-server/
 ├── changelog/
 │   ├── 0.1.x/
 │   ├── 0.2.x/
+│   ├── 0.3.x/
 │   └── template.md
 ├── docs/
 │   └── design.md
@@ -133,7 +134,6 @@ worms-marine-taxa-mcp-server/
 │   ├── lint-mcp.ts
 │   ├── lint-packaging.ts
 │   ├── list-skills.ts
-│   ├── prune-musl-packages.ts
 │   ├── release-github.ts
 │   └── tree.ts
 ├── skills/
@@ -157,14 +157,51 @@ worms-marine-taxa-mcp-server/
 │   │           └── resolve-taxon.tool.ts
 │   ├── services/
 │   │   └── worms/
-│   │       ├── budget.ts
+│   │       ├── distributions.ts
 │   │       ├── format.ts
 │   │       ├── index.ts
+│   │       ├── pagination.ts
+│   │       ├── ranks.ts
 │   │       ├── schemas.ts
+│   │       ├── selectors.ts
 │   │       ├── transport.ts
 │   │       └── worms-service.ts
 │   └── index.ts
 ├── tests/
+│   ├── fixtures/
+│   │   ├── AphiaAttributeKeysByID_0.json
+│   │   ├── AphiaAttributesByAphiaID_107381.json
+│   │   ├── AphiaAttributesByAphiaID_126436.json
+│   │   ├── AphiaAttributesByAphiaID_127029.json
+│   │   ├── AphiaAttributesByAphiaID_137205.json
+│   │   ├── AphiaDistributionsByAphiaID_107381.json
+│   │   ├── AphiaRecordsByAphiaIDs_12.json
+│   │   ├── AphiaRecordsByTaxonRankID_180_belongsTo_106763_offset_1.json
+│   │   ├── AphiaRecordsByTaxonRankID_220_belongsTo_106763_offset_1.json
+│   │   ├── AphiaRecordsByTaxonRankID_220_belongsTo_106763_offset_51.json
+│   │   ├── AphiaRecordsByTaxonRankID_220_belongsTo_205755_offset_1.json
+│   │   ├── AphiaTaxonRanksByID_-1.json
+│   │   ├── full-1.jsonld.json
+│   │   ├── full-103732.jsonld.json
+│   │   ├── full-107381.jsonld.json
+│   │   ├── full-140656.jsonld.json
+│   │   ├── full-145721.jsonld.json
+│   │   ├── full-836033.jsonld.json
+│   │   ├── rest-distributions-103732.json
+│   │   ├── rest-distributions-106401.json
+│   │   ├── rest-distributions-126436.json
+│   │   ├── rest-distributions-140656.json
+│   │   ├── rest-distributions-145721.json
+│   │   ├── rest-distributions-539093.json
+│   │   ├── rest-distributions-605706.json
+│   │   ├── rest-synonyms-836033.json
+│   │   ├── worms-33-exact-carcinus-maenas.json
+│   │   ├── worms-33-external-ids-all-9.json
+│   │   ├── worms-34-distributions-836033.json
+│   │   ├── worms-34-extid-5195-plain.json
+│   │   ├── worms-34-vernacular-blueringed-hyphen.json
+│   │   ├── worms-34-vernacular-pelicans-curly.json
+│   │   └── worms-34-vernacular-rissos-straight.json
 │   ├── fuzz/
 │   ├── helpers/
 │   │   ├── evidence-stdio-upstream.ts
@@ -176,13 +213,18 @@ worms-marine-taxa-mcp-server/
 │   ├── scripts/
 │   │   └── bundle-agent-docs.test.ts
 │   ├── services/
+│   │   ├── distributions.test.ts
 │   │   ├── format.test.ts
+│   │   ├── ranks.test.ts
 │   │   └── transport.test.ts
 │   ├── smoke/
 │   └── tools/
 │       ├── budget.test.ts
+│       ├── descendant-rank.test.ts
 │       ├── list-reference.taxonomy.test.ts
+│       ├── pagination.test.ts
 │       ├── path-selectors.test.ts
+│       ├── trait-references.test.ts
 │       └── worms-evidence.test.ts
 ├── .dockerignore
 ├── .env.example

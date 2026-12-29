@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.3.0](changelog/0.3.x/0.3.0.md) — 2026-12-28 · ⚠️ Breaking
+
+Replace byte-budget paging with caller-set limit paging, lift per-page trait citations into references[], add distribution place/quality filters, JSON-LD sources, rank descendants, and Red List routing, and harden selectors and non-presence notices.
+
 ## [0.2.2](changelog/0.2.x/0.2.2.md) — 2026-12-23
 
 Reserve a 1-second deadline margin on optional enrichment reads, refine confirmed-taxon empty distribution notices, and add opt-in usage reporting.
