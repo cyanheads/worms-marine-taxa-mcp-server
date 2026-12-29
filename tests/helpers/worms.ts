@@ -73,7 +73,10 @@ export function fakeFetch(respond: Respond) {
       const url = new URL(input instanceof Request ? input.url : input);
       expect(url.origin).toBe('https://www.marinespecies.org');
       expect(url.pathname.startsWith('/rest/Aphia')).toBe(true);
-      expect(init?.headers).toEqual({ Accept: 'application/json' });
+      const expectedAccept = url.pathname.startsWith('/rest/AphiaRecordFullByAphiaID/')
+        ? 'application/ld+json'
+        : 'application/json';
+      expect(init?.headers).toEqual({ Accept: expectedAccept });
       calls.push(url);
       starts.push(Date.now());
       return Promise.resolve(respond(url, init, calls.length - 1)).catch((error: unknown) =>
@@ -298,7 +301,7 @@ export function expectParity(result: CallToolResult) {
   expect(decodeContent(result)).toStrictEqual(JSON.parse(JSON.stringify(result.structuredContent)));
 }
 
-/** Follow explicit local selectors and verify each complete paired-surface segment. */
+/** Follow explicit local selectors and verify each complete paired-surface page. */
 export async function collectLocal(
   call: (offset: number) => Promise<CallToolResult>,
   field: string,
@@ -308,7 +311,6 @@ export async function collectLocal(
   for (;;) {
     const result = await settle(call(offset));
     expectParity(result);
-    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
     const data = result.structuredContent as Record<string, unknown>;
     rows.push(...(data[field] as unknown[]));
     const next = data.nextResultOffset as number | null;

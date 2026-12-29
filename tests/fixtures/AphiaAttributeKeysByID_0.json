@@ -1,0 +1,531 @@
+[
+  {
+    "measurementTypeID": 4,
+    "measurementType": "Functional group",
+    "CategoryID": 7,
+    "children": [
+      { "measurementTypeID": 12, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  { "measurementTypeID": 7, "measurementType": "Fossil range", "CategoryID": 2, "children": [] },
+  {
+    "measurementTypeID": 13,
+    "measurementType": "Paraphyletic group",
+    "CategoryID": 9,
+    "children": []
+  },
+  {
+    "measurementTypeID": 14,
+    "measurementType": "Ecological interactions",
+    "CategoryID": 10,
+    "children": [
+      { "measurementTypeID": 57, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      { "measurementTypeID": 58, "measurementType": "Host", "CategoryID": null, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "CategoryID": null,
+    "children": [
+      { "measurementTypeID": 17, "measurementType": "Unit", "CategoryID": 11, "children": [] },
+      { "measurementTypeID": 18, "measurementType": "Type", "CategoryID": 14, "children": [] },
+      { "measurementTypeID": 19, "measurementType": "Dimension", "CategoryID": 15, "children": [] },
+      { "measurementTypeID": 20, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      { "measurementTypeID": 21, "measurementType": "Sex", "CategoryID": 12, "children": [] },
+      {
+        "measurementTypeID": 22,
+        "measurementType": "Locality (MRGID)",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 42,
+        "measurementType": "Corresponding width",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 43,
+        "measurementType": "Corresponding length",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "CategoryID": 13,
+    "children": [
+      {
+        "measurementTypeID": 1,
+        "measurementType": "IUCN Red List Category",
+        "CategoryID": 1,
+        "children": [
+          {
+            "measurementTypeID": 2,
+            "measurementType": "Criteria",
+            "CategoryID": null,
+            "children": []
+          },
+          {
+            "measurementTypeID": 3,
+            "measurementType": "Year Assessed",
+            "CategoryID": null,
+            "children": []
+          }
+        ]
+      },
+      {
+        "measurementTypeID": 24,
+        "measurementType": "Identifier",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "CategoryID": 16,
+        "children": []
+      },
+      {
+        "measurementTypeID": 26,
+        "measurementType": "Habitats Directive Annex",
+        "CategoryID": 17,
+        "children": []
+      },
+      {
+        "measurementTypeID": 27,
+        "measurementType": "Birds Directive Annex",
+        "CategoryID": 18,
+        "children": []
+      },
+      {
+        "measurementTypeID": 28,
+        "measurementType": "CITES Annex",
+        "CategoryID": 19,
+        "children": []
+      },
+      {
+        "measurementTypeID": 29,
+        "measurementType": "HELCOM core biodiversity indicators",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 30,
+        "measurementType": "Mediterranean proposed indicators - Western Mediterranean",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 31,
+        "measurementType": "Mediterranean proposed indicators - Adriatic Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 32,
+        "measurementType": "Mediterranean proposed indicators - Aegean-Levantine Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 33,
+        "measurementType": "Mediterranean proposed indicators - Ionian Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 34,
+        "measurementType": "Mediterranean proposed indicators - Mediterranean Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 35,
+        "measurementType": "OSPAR candidate indicators: Bay of Biscay and the Iberian Coast",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 37,
+        "measurementType": "OSPAR candidate indicators: Greater North Sea including outside EU",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 38,
+        "measurementType": "OSPAR candidate indicators: North Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 39,
+        "measurementType": "OSPAR common indicators",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 40,
+        "measurementType": "OSPAR common indicators: Greater North Sea including outside EU",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 41,
+        "measurementType": "Black Sea proposed indicators",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 44,
+        "measurementType": "OSPAR common indicators: Bay of Biscay and Iberian Coast",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 45,
+        "measurementType": "OSPAR common indicators: Celtic Seas",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 46,
+        "measurementType": "OSPAR common indicators: Greater North Sea",
+        "CategoryID": null,
+        "children": []
+      },
+      {
+        "measurementTypeID": 131,
+        "measurementType": "HELCOM Red List Category",
+        "CategoryID": 1,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 47,
+    "measurementType": "Supporting structure & enclosure",
+    "CategoryID": 20,
+    "children": [
+      {
+        "measurementTypeID": 48,
+        "measurementType": "Structure",
+        "CategoryID": 21,
+        "children": [
+          {
+            "measurementTypeID": 49,
+            "measurementType": "Composition",
+            "CategoryID": 22,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 52,
+    "measurementType": "AMBI ecological group",
+    "CategoryID": 24,
+    "children": []
+  },
+  {
+    "measurementTypeID": 55,
+    "measurementType": "Body size (qualitative)",
+    "CategoryID": 25,
+    "children": [
+      { "measurementTypeID": 56, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      { "measurementTypeID": 132, "measurementType": "Sex", "CategoryID": 12, "children": [] }
+    ]
+  },
+  { "measurementTypeID": 61, "measurementType": "Plant habit", "CategoryID": 27, "children": [] },
+  { "measurementTypeID": 62, "measurementType": "Development", "CategoryID": 28, "children": [] },
+  {
+    "measurementTypeID": 63,
+    "measurementType": "Mobility",
+    "CategoryID": 29,
+    "children": [
+      { "measurementTypeID": 64, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  { "measurementTypeID": 65, "measurementType": "Brooding", "CategoryID": 30, "children": [] },
+  {
+    "measurementTypeID": 66,
+    "measurementType": "Wave exposure",
+    "CategoryID": 31,
+    "children": [
+      { "measurementTypeID": 91, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 67,
+    "measurementType": "Environmental position",
+    "CategoryID": 32,
+    "children": [
+      { "measurementTypeID": 92, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 68,
+    "measurementType": "Seasonality",
+    "CategoryID": 33,
+    "children": [
+      { "measurementTypeID": 93, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      {
+        "measurementTypeID": 112,
+        "measurementType": "Locality (MRGID)",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 69,
+    "measurementType": "Tolerance to pollutants",
+    "CategoryID": 34,
+    "children": [
+      { "measurementTypeID": 94, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 70,
+    "measurementType": "Zonation",
+    "CategoryID": 35,
+    "children": [
+      { "measurementTypeID": 95, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      {
+        "measurementTypeID": 153,
+        "measurementType": "Locality (MRGID)",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 71,
+    "measurementType": "Calcification",
+    "CategoryID": 36,
+    "children": [
+      { "measurementTypeID": 96, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 72,
+    "measurementType": "Life span",
+    "CategoryID": 37,
+    "children": [
+      { "measurementTypeID": 97, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 73,
+    "measurementType": "Body shape",
+    "CategoryID": 38,
+    "children": [
+      { "measurementTypeID": 98, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 74,
+    "measurementType": "Thallus vertical space used",
+    "CategoryID": 39,
+    "children": [
+      { "measurementTypeID": 99, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 76,
+    "measurementType": "Cytomorphology",
+    "CategoryID": 41,
+    "children": [
+      { "measurementTypeID": 88, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 78,
+    "measurementType": "Gametophyte arrangement",
+    "CategoryID": 42,
+    "children": [
+      { "measurementTypeID": 100, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 79,
+    "measurementType": "Asexual reproduction",
+    "CategoryID": 43,
+    "children": [
+      {
+        "measurementTypeID": 101,
+        "measurementType": "Life stage",
+        "CategoryID": 8,
+        "children": []
+      },
+      {
+        "measurementTypeID": 120,
+        "measurementType": "Locality (MRGID)",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 80,
+    "measurementType": "Dispersion mode",
+    "CategoryID": 44,
+    "children": [
+      { "measurementTypeID": 102, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 81,
+    "measurementType": "Reproductive frequency",
+    "CategoryID": 45,
+    "children": [
+      { "measurementTypeID": 103, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 82,
+    "measurementType": "Gamete type",
+    "CategoryID": 46,
+    "children": [
+      { "measurementTypeID": 104, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 83,
+    "measurementType": "Generation time",
+    "CategoryID": 47,
+    "children": [
+      { "measurementTypeID": 105, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 84,
+    "measurementType": "Life cycle",
+    "CategoryID": 48,
+    "children": [
+      { "measurementTypeID": 106, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 85,
+    "measurementType": "Spawning",
+    "CategoryID": 49,
+    "children": [
+      { "measurementTypeID": 107, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 87,
+    "measurementType": "Macroalgal blooming",
+    "CategoryID": 50,
+    "children": [
+      { "measurementTypeID": 90, "measurementType": "Life stage", "CategoryID": 8, "children": [] },
+      {
+        "measurementTypeID": 109,
+        "measurementType": "Locality (MRGID)",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 127,
+    "measurementType": "Vulnerable Marine Ecosystem (VME) indicative taxon",
+    "CategoryID": 61,
+    "children": [
+      {
+        "measurementTypeID": 128,
+        "measurementType": "VME Region",
+        "CategoryID": 52,
+        "children": []
+      }
+    ]
+  },
+  { "measurementTypeID": 130, "measurementType": "Sociability", "CategoryID": 53, "children": [] },
+  {
+    "measurementTypeID": 144,
+    "measurementType": "Species exhibits underwater soniferous behaviour",
+    "CategoryID": 55,
+    "children": [
+      { "measurementTypeID": 145, "measurementType": "Life stage", "CategoryID": 8, "children": [] }
+    ]
+  },
+  {
+    "measurementTypeID": 146,
+    "measurementType": "Irradiance preference",
+    "CategoryID": 56,
+    "children": []
+  },
+  {
+    "measurementTypeID": 147,
+    "measurementType": "Modes of reproduction",
+    "CategoryID": 57,
+    "children": []
+  },
+  {
+    "measurementTypeID": 154,
+    "measurementType": "Nomenclature code",
+    "CategoryID": 58,
+    "children": []
+  },
+  {
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "measurementTypeID": 158,
+    "measurementType": "IUCN Habitats Classification Scheme (version 3.1)",
+    "CategoryID": 60,
+    "children": []
+  },
+  {
+    "measurementTypeID": 160,
+    "measurementType": "Trophic level",
+    "CategoryID": 62,
+    "children": [
+      {
+        "measurementTypeID": 161,
+        "measurementType": "Life stage",
+        "CategoryID": 8,
+        "children": []
+      },
+      {
+        "measurementTypeID": 162,
+        "measurementType": "Food source",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "measurementTypeID": 164,
+    "measurementType": "Feeding method",
+    "CategoryID": 63,
+    "children": [
+      {
+        "measurementTypeID": 165,
+        "measurementType": "Life stage",
+        "CategoryID": 8,
+        "children": []
+      },
+      {
+        "measurementTypeID": 166,
+        "measurementType": "Food source",
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  }
+]

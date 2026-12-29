@@ -1,0 +1,352 @@
+[
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "OSPAR List of Threatened and\/or Declining Species and Habitats",
+    "source_id": 197508,
+    "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "measurementValue": "OSPAR Region IV (Bay of Biscay\/Golfe de Gascogne & Iberian coasts)",
+        "source_id": 197508,
+        "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 16,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "OSPAR List of Threatened and\/or Declining Species and Habitats",
+    "source_id": 197508,
+    "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "measurementValue": "OSPAR Region V (Wider Atlantic)",
+        "source_id": 197508,
+        "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 16,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "Habitats Directive",
+    "source_id": 197513,
+    "reference": "The Habitats Directive. Council Directive 92\/43\/EEC of 21 May 1992 on the conservation of natural habitats and of wild fauna and flora.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 26,
+        "measurementType": "Habitats Directive Annex",
+        "measurementValue": "II",
+        "source_id": 197513,
+        "reference": "The Habitats Directive. Council Directive 92\/43\/EEC of 21 May 1992 on the conservation of natural habitats and of wild fauna and flora.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 17,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "Habitats Directive",
+    "source_id": 197513,
+    "reference": "The Habitats Directive. Council Directive 92\/43\/EEC of 21 May 1992 on the conservation of natural habitats and of wild fauna and flora.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 26,
+        "measurementType": "Habitats Directive Annex",
+        "measurementValue": "IV",
+        "source_id": 197513,
+        "reference": "The Habitats Directive. Council Directive 92\/43\/EEC of 21 May 1992 on the conservation of natural habitats and of wild fauna and flora.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 17,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "CITES",
+    "source_id": 197517,
+    "reference": "Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES). Consulted April 2015.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 28,
+        "measurementType": "CITES Annex",
+        "measurementValue": "I",
+        "source_id": 197517,
+        "reference": "Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES). Consulted April 2015.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 19,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197558,
+    "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 34,
+        "measurementType": "Mediterranean proposed indicators - Mediterranean Sea",
+        "measurementValue": "Species distributional range (EO1)",
+        "source_id": 197558,
+        "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197558,
+    "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 34,
+        "measurementType": "Mediterranean proposed indicators - Mediterranean Sea",
+        "measurementValue": "Population abundance of selected species (EO1)",
+        "source_id": 197558,
+        "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197558,
+    "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 34,
+        "measurementType": "Mediterranean proposed indicators - Mediterranean Sea",
+        "measurementValue": "Population demographic characteristics (EO1)",
+        "source_id": 197558,
+        "reference": "UNDP(DEPI)\/MED WG.411\/3 & WG.411\/5",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 4,
+    "measurementType": "Functional group",
+    "measurementValue": "nekton",
+    "source_id": 383688,
+    "reference": "Uetz, Peter; Mast, Roderic. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1838,
+    "CategoryID": 7,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 12,
+        "measurementType": "Life stage",
+        "measurementValue": "adult",
+        "source_id": 383688,
+        "reference": "Uetz, Peter; Mast, Roderic. ",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 1838,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 55,
+    "measurementType": "Body size (qualitative)",
+    "measurementValue": ">200 mm",
+    "source_id": 383688,
+    "reference": "Uetz, Peter; Mast, Roderic. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1838,
+    "CategoryID": 25,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 56,
+        "measurementType": "Life stage",
+        "measurementValue": "adult",
+        "source_id": 383688,
+        "reference": "Uetz, Peter; Mast, Roderic. ",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 1838,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 144,
+    "measurementType": "Species exhibits underwater soniferous behaviour",
+    "measurementValue": "Unknown or undetermined",
+    "source_id": null,
+    "reference": "",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 55,
+    "children": []
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "FAO-ASFIS: Species for Fishery Statistics Purposes",
+    "source_id": 197354,
+    "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 24,
+        "measurementType": "Identifier",
+        "measurementValue": "TTL",
+        "source_id": 197354,
+        "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 154,
+    "measurementType": "Nomenclature code",
+    "measurementValue": "The International Code of Zoological Nomenclature (ICZN)",
+    "source_id": 499801,
+    "reference": "ICZN. (1999). International Code of Zoological Nomenclature. Fourth Edition. The International Trust for Zoological Nomenclature, London, UK. 306 pp. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 2,
+    "CategoryID": 58,
+    "children": []
+  },
+  {
+    "AphiaID": 137205,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "IUCN Red List",
+    "source_id": 127093,
+    "reference": "IUCN Red List of Threatened Species",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 137205,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 137205,
+        "measurementTypeID": 1,
+        "measurementType": "IUCN Red List Category",
+        "measurementValue": "Vulnerable",
+        "source_id": 127093,
+        "reference": "IUCN Red List of Threatened Species",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 137205,
+        "CategoryID": 1,
+        "children": [
+          {
+            "AphiaID": 137205,
+            "measurementTypeID": 2,
+            "measurementType": "Criteria",
+            "measurementValue": "A2b",
+            "source_id": 127093,
+            "reference": "IUCN Red List of Threatened Species",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 137205,
+            "CategoryID": null,
+            "children": [
+              {
+                "AphiaID": 137205,
+                "measurementTypeID": 3,
+                "measurementType": "Year Assessed",
+                "measurementValue": "2015",
+                "source_id": 127093,
+                "reference": "IUCN Red List of Threatened Species",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 137205,
+                "CategoryID": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

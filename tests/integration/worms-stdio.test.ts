@@ -80,14 +80,36 @@ it('initializes, lists eight tools, and round-trips real evidence over JSON-RPC'
     expect(initialized.result).toMatchObject({
       serverInfo: { name: 'worms-marine-taxa-mcp-server' },
     });
+    const instructions = (initialized.result as { instructions?: string }).instructions ?? '';
+    expect(instructions).toContain('IUCN IDs and list membership are not Red List categories');
+    expect(instructions).toContain('worms_get_traits');
+    expect(instructions).toContain('IUCN Red List Category');
+    expect(instructions).toContain('Year Assessed');
+    expect(instructions).toContain('Criteria');
+    expect(instructions.toLowerCase()).toContain('unassessed');
     child.stdin.write(
       `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`,
     );
     const catalog = await request('tools/list', {});
-    expect((catalog.result as { tools: unknown[] }).tools).toHaveLength(8);
-    const taxon = (catalog.result as { tools: { name: string }[] }).tools.find(
-      (tool) => tool.name === 'worms_get_taxon',
-    );
+    const listedTools = (
+      catalog.result as {
+        tools: {
+          name: string;
+          inputSchema: { properties?: Record<string, Record<string, unknown>> };
+          outputSchema?: { properties?: Record<string, unknown> };
+        }[];
+      }
+    ).tools;
+    expect(listedTools).toHaveLength(8);
+    for (const listed of listedTools) {
+      expect(listed.inputSchema.properties?.limit).toMatchObject({ type: 'integer' });
+      if (listed.name === 'worms_get_taxon')
+        expect(listed.inputSchema.properties?.limit).not.toHaveProperty('default');
+      else expect(listed.inputSchema.properties?.limit?.default).toBe(25);
+      for (const removed of ['byteBudget', 'budgetLimited', 'oversizedItem', 'requiredBytes'])
+        expect(listed.outputSchema?.properties).not.toHaveProperty(removed);
+    }
+    const taxon = listedTools.find((tool) => tool.name === 'worms_get_taxon');
     expect(taxon).toMatchObject({
       inputSchema: {
         properties: {
@@ -112,12 +134,54 @@ it('initializes, lists eight tools, and round-trips real evidence over JSON-RPC'
     expect(result.structuredContent).toMatchObject({
       aphiaId: 1,
       found: true,
+      returnedCount: 2,
+      totalCount: 2,
+      nextResultOffset: null,
+      references: [{ sourceId: '002', reference: 'https://example.org/a_(b)?x=1&y=2' }],
       traits: [
         { nodeIndex: 0, measurementTypeId: '001', measurementValue: 'A\r\n\n`|<>' },
         { nodeIndex: 1, parentIndex: 0, depth: 1, sourceId: '002' },
       ],
     });
+    expect(
+      (result.structuredContent as { traits: Record<string, unknown>[] }).traits[1],
+    ).not.toHaveProperty('reference');
     expect(result.structuredContent).not.toHaveProperty('statusError');
+    const pagedTraits = await request('tools/call', {
+      name: 'worms_get_traits',
+      arguments: { aphiaId: 1, limit: '1', resultOffset: '1' },
+    });
+    const pagedResult = pagedTraits.result as Awaited<ReturnType<typeof runToolContract>>;
+    expectParity(pagedResult);
+    expect(pagedResult.structuredContent).toMatchObject({
+      resultOffset: 1,
+      returnedCount: 1,
+      totalCount: 2,
+      nextResultOffset: null,
+      references: [{ sourceId: '002', reference: 'https://example.org/a_(b)?x=1&y=2' }],
+      traits: [{ nodeIndex: 1, parentIndex: 0, depth: 1, sourceId: '002' }],
+    });
+    expect(
+      (pagedResult.structuredContent as { traits: Record<string, unknown>[] }).traits[0],
+    ).not.toHaveProperty('reference');
+    const firstPageTraits = await request('tools/call', {
+      name: 'worms_get_traits',
+      arguments: { aphiaId: 1, limit: '1', resultOffset: '0' },
+    });
+    const firstPageResult = firstPageTraits.result as Awaited<ReturnType<typeof runToolContract>>;
+    expectParity(firstPageResult);
+    expect(firstPageResult.structuredContent).toMatchObject({
+      resultOffset: 0,
+      returnedCount: 1,
+      totalCount: 2,
+      nextResultOffset: 1,
+      references: [],
+    });
+    const invalidLimit = await request('tools/call', {
+      name: 'worms_get_traits',
+      arguments: { aphiaId: 1, limit: 0 },
+    });
+    expect(invalidLimit.result).toMatchObject({ isError: true });
     for (const aphiaIds of [[1], ['1'], [' 1 '], '[1]']) {
       const repaired = await request('tools/call', {
         name: 'worms_get_taxon',

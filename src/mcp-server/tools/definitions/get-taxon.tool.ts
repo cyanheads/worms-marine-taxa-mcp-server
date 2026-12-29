@@ -9,15 +9,16 @@ import {
   aphiaIdSchema,
   attribution,
   attributionSchema,
-  budgetFields,
-  budgetPrefix,
   codecTrailer,
   formatData,
   getWormsService,
   itemErrorSchema,
+  limitSchema,
   localOffsetSchema,
   normalizeAphiaId,
   optionalEvidenceTextSchema,
+  pastEndNotice,
+  resolveLimit,
   sourceSchema,
   taxonRecordSchema,
   vernacularSchema,
@@ -46,7 +47,7 @@ const resultSchema = z
       .nonnegative()
       .optional()
       .describe(
-        'Complete selected source count, before sourceOffset and the byte budget; only after a successful source read.',
+        'Complete selected source count, before sourceOffset and limit; only after a successful source read.',
       ),
     unfilteredSourceCount: z
       .number()
@@ -61,7 +62,7 @@ const resultSchema = z
   .describe('Positional taxon retrieval result.');
 export const getTaxonTool = tool('worms_get_taxon', {
   description:
-    'Retrieve full Aphia records by numeric IDs or canonical WoRMS LSIDs in byte-budgeted segments. Resume nextInputOffset as inputOffset using unchanged aphiaIds and options; inputIndex preserves duplicate and missing positions. includeVernaculars (common names) or includeSources (original description, basis of record, and other sources) requires one submitted ID, one of the two per call; resume nextVernacularOffset as vernacularOffset or nextSourceOffset as sourceOffset, repeating the full primary record. sourceUse filters whole use values ignoring case before sourceOffset; populated values are not trimmed. Successful source results report sourceTotalCount before slicing and unfilteredSourceCount only with an effective filter. Optional failure retains the record without source counts; unknown facts remain omitted or null.',
+    'Retrieve full Aphia records by numeric IDs or canonical WoRMS LSIDs paged by limit (default 10, cap 50 for records; default 25, cap 1000 for includeVernaculars or includeSources). Resume nextInputOffset as inputOffset using unchanged aphiaIds and options; inputIndex preserves duplicate and missing positions. includeVernaculars (common names) or includeSources (original description, basis of record, and other sources) requires one submitted ID, one of the two per call; resume nextVernacularOffset as vernacularOffset or nextSourceOffset as sourceOffset, repeating the full primary record. sourceUse filters whole use values ignoring case and surrounding whitespace before sourceOffset. Successful source results report sourceTotalCount before slicing and unfilteredSourceCount only with an effective filter. Optional failure retains the record without source counts; unknown facts remain omitted or null.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     inputOffset: localOffsetSchema,
@@ -71,8 +72,13 @@ export const getTaxonTool = tool('worms_get_taxon', {
     sourceOffset: localOffsetSchema.describe(
       'Zero-based position in the sourceUse-selected list for the singleton ID; repeat unchanged options. Inactive without includeSources.',
     ),
+    limit: limitSchema
+      .optional()
+      .describe(
+        'Maximum items to return on this page: default 10, cap 50 for records; default 25, cap 1000 for includeVernaculars or includeSources. Values above the cap are clamped.',
+      ),
     sourceUse: optionalEvidenceTextSchema.describe(
-      'Case-insensitive whole-value source use, such as original description; populated values are not trimmed, blanks omitted. Filters before sourceOffset; inactive without includeSources.',
+      'Case-insensitive whole-value source use, such as original description; surrounding whitespace is trimmed when matching, blanks omitted. Filters before sourceOffset; inactive without includeSources.',
     ),
     aphiaIds: z
       .array(aphiaIdInputSchema)
@@ -92,7 +98,6 @@ export const getTaxonTool = tool('worms_get_taxon', {
       ),
   }),
   output: z.object({
-    ...budgetFields,
     nextInputOffset: z
       .number()
       .int()
@@ -117,7 +122,10 @@ export const getTaxonTool = tool('worms_get_taxon', {
     attribution: attributionSchema,
   }),
   enrichment: {
-    notice: z.string().optional().describe('Guidance for deferred work.'),
+    notice: z
+      .string()
+      .optional()
+      .describe('Guidance for empty or unmatched sources, past-end offsets, and clamped limits.'),
     echo: z
       .object({
         includeVernaculars: z.boolean().describe('Effective common-name enrichment option.'),
@@ -220,7 +228,16 @@ export const getTaxonTool = tool('worms_get_taxon', {
     if (input.includeSources && input.aphiaIds.length !== 1) throw ctx.fail('sources_batch');
     using scope = new WormsScope(ctx);
     const service = getWormsService();
-    const ids = input.aphiaIds.slice(input.inputOffset, input.inputOffset + 50);
+    const nestedMode = input.includeVernaculars || input.includeSources;
+    const { limit, clampNotice } = resolveLimit(
+      input.limit,
+      nestedMode ? 25 : 10,
+      nestedMode ? 1000 : 50,
+    );
+    const ids = input.aphiaIds.slice(
+      input.inputOffset,
+      input.inputOffset + (nestedMode ? 1 : limit),
+    );
     const records = ids.length ? await service.records(ids, scope) : [];
     const results: z.infer<typeof resultSchema>[] = ids.map((id, index) => ({
       inputIndex: input.inputOffset + index,
@@ -244,7 +261,7 @@ export const getTaxonTool = tool('worms_get_taxon', {
         first.sources = await service.sources(first.requestedAphiaId, scope);
         if (input.sourceUse !== undefined) {
           first.unfilteredSourceCount = first.sources.length;
-          const wanted = input.sourceUse.toLowerCase();
+          const wanted = input.sourceUse.trim().toLowerCase();
           first.sources = first.sources.filter((source, index) => {
             if (!(index % 256)) scope.check();
             return typeof source.use === 'string' && source.use.toLowerCase() === wanted;
@@ -255,16 +272,26 @@ export const getTaxonTool = tool('worms_get_taxon', {
         first.sourcesError = scope.optionalError(error);
       }
     }
-    const notice =
-      first?.sources === undefined
-        ? undefined
-        : first.sources.length === 0
-          ? first.unfilteredSourceCount !== undefined && first.unfilteredSourceCount > 0
+    const notices: string[] = [];
+    if (input.inputOffset >= input.aphiaIds.length) {
+      notices.push(pastEndNotice('inputOffset', input.aphiaIds.length));
+    } else if (first?.vernaculars !== undefined) {
+      if (first.vernaculars.length > 0 && input.vernacularOffset >= first.vernaculars.length) {
+        notices.push(pastEndNotice('vernacularOffset', first.vernaculars.length));
+      }
+    } else if (first?.sources !== undefined) {
+      if (first.sources.length === 0) {
+        notices.push(
+          first.unfilteredSourceCount !== undefined && first.unfilteredSourceCount > 0
             ? 'No sources matched sourceUse; call worms_get_taxon with includeSources: true and remove or change sourceUse to inspect the bibliography.'
-            : 'No sources were returned for this AphiaID; inspect the returned taxon record for its citation and accepted-name link.'
-          : input.sourceOffset >= first.sources.length
-            ? 'sourceOffset is past the selected sources; call worms_get_taxon with sourceOffset: 0 and unchanged sourceUse and includeSources to inspect the first segment.'
-            : undefined;
+            : 'No sources were returned for this AphiaID; inspect the returned taxon record for its citation and accepted-name link.',
+        );
+      } else if (input.sourceOffset >= first.sources.length) {
+        notices.push(pastEndNotice('sourceOffset', first.sources.length));
+      }
+    }
+    if (clampNotice) notices.push(clampNotice);
+    const notice = notices.join(' ');
     const enrichment = {
       echo: {
         includeVernaculars: input.includeVernaculars,
@@ -277,37 +304,40 @@ export const getTaxonTool = tool('worms_get_taxon', {
     };
     ctx.enrich(enrichment);
     scope.check();
-    const vernaculars = first?.vernaculars?.slice(input.vernacularOffset);
-    const sources = first?.sources?.slice(input.sourceOffset);
-    const nestedCount = vernaculars?.length ?? sources?.length;
-    return budgetPrefix(
-      nestedCount ?? results.length,
-      (take, budget) => {
-        const nestedMore = nestedCount !== undefined && take < nestedCount;
-        const emitted =
-          first && nestedCount !== undefined
-            ? [
-                {
-                  ...first,
-                  ...(vernaculars ? { vernaculars: vernaculars.slice(0, take) } : {}),
-                  ...(sources ? { sources: sources.slice(0, take) } : {}),
-                },
-              ]
-            : results.slice(0, take);
-        const next = nestedMore ? input.inputOffset : input.inputOffset + emitted.length;
-        return {
-          results: emitted,
-          attribution: attribution(),
-          ...budget,
-          nextInputOffset: next < input.aphiaIds.length ? next : null,
-          deferredCount: Math.max(0, input.aphiaIds.length - next),
-          nextVernacularOffset: vernaculars && nestedMore ? input.vernacularOffset + take : null,
-          nextSourceOffset: sources && nestedMore ? input.sourceOffset + take : null,
-        };
-      },
-      enrichment,
-      () => scope.check(),
+    const sliceNested = <T>(items: T[] | undefined, offset: number) => {
+      if (!items) return { slice: undefined, nextOffset: null };
+      const slice = items.slice(offset, offset + limit);
+      const next = offset + slice.length;
+      return { slice, nextOffset: next < items.length ? next : null };
+    };
+    const { slice: slicedVernaculars, nextOffset: nextVernacularOffset } = sliceNested(
+      first?.vernaculars,
+      input.vernacularOffset,
     );
+    const { slice: slicedSources, nextOffset: nextSourceOffset } = sliceNested(
+      first?.sources,
+      input.sourceOffset,
+    );
+    const nestedMore = nextVernacularOffset !== null || nextSourceOffset !== null;
+    const emitted =
+      first && (slicedVernaculars !== undefined || slicedSources !== undefined)
+        ? [
+            {
+              ...first,
+              ...(slicedVernaculars !== undefined ? { vernaculars: slicedVernaculars } : {}),
+              ...(slicedSources !== undefined ? { sources: slicedSources } : {}),
+            },
+          ]
+        : results;
+    const next = nestedMore ? input.inputOffset : input.inputOffset + emitted.length;
+    return {
+      results: emitted,
+      attribution: attribution(),
+      nextInputOffset: next < input.aphiaIds.length ? next : null,
+      deferredCount: Math.max(0, input.aphiaIds.length - next),
+      nextVernacularOffset,
+      nextSourceOffset,
+    };
   },
   format: formatData,
 });

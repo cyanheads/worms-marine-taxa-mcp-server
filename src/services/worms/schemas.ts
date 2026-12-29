@@ -4,12 +4,10 @@
  */
 import { z } from '@cyanheads/mcp-ts-core';
 
-export const aphiaIdSchema = z
-  .number()
-  .int()
-  .positive()
-  .max(Number.MAX_SAFE_INTEGER)
-  .describe('Positive safe-integer AphiaID; obtain from worms_resolve_taxon.');
+const positiveSafeInt = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const aphiaIdSchema = positiveSafeInt.describe(
+  'Positive safe-integer AphiaID; obtain from worms_resolve_taxon.',
+);
 const lsidPrefix = 'urn:lsid:marinespecies.org:taxname:';
 /** Convert a validated numeric or canonical WoRMS identifier to its numeric selector. */
 export function normalizeAphiaId(value: number | string): number {
@@ -75,6 +73,10 @@ export const externalTypeSchema = z
   .describe(
     'Identifier system: algaebase, bold, dyntaxa, fishbase, iucn, lsid, ncbi, tsn, or gisd; inspect worms_list_reference with topic: external_id_types.',
   );
+const nonNullEvidenceId = z.union([
+  z.number().int().safe().describe('Integer identifier.'),
+  z.string().regex(/^\d+$/).describe('Numeric string preserved verbatim.'),
+]);
 const evidenceId = z
   .union([
     z.number().int().safe().describe('Integer identifier.'),
@@ -99,8 +101,25 @@ export const distributionSchema = z
     occurrence: sparseText.describe('Recorded occurrence.'),
     latitude: z.number().finite().nullable().optional().describe('Recorded WGS84 latitude.'),
     longitude: z.number().finite().nullable().optional().describe('Recorded WGS84 longitude.'),
+    distributionId: positiveSafeInt
+      .optional()
+      .describe(
+        'WoRMS distribution record identifier; present when includeSources is true and the row pairs unambiguously.',
+      ),
+    sourceId: positiveSafeInt
+      .optional()
+      .describe(
+        'WoRMS AphiaSource identifier cited for this distribution record; present when includeSources is true, the row pairs unambiguously, and WoRMS links a source.',
+      ),
+    sourceUrl: z
+      .string()
+      .optional()
+      .describe(
+        'WoRMS source detail URL (https://www.marinespecies.org/aphia.php?p=sourcedetails&id=<sourceId>); present whenever sourceId is present.',
+      ),
   })
   .describe('Recorded distribution evidence; omitted or null fields are unknown.');
+export type DistributionRow = z.infer<typeof distributionSchema>;
 export const traitSchema = z
   .object({
     nodeIndex: z.number().int().describe('Preorder node index.'),
@@ -111,7 +130,9 @@ export const traitSchema = z
     measurementType: sparseText.describe('Measurement type.'),
     measurementValue: sparseText.describe('Unmodified recorded value; no inferred units.'),
     sourceId: evidenceId.describe('Source identifier.'),
-    reference: sparseText.describe('Unmodified source reference.'),
+    reference: sparseText.describe(
+      'Unmodified source reference; omitted when lifted into top-level references[], and kept inline when sourceId is absent or null, reference is empty or null, or citations for one sourceId conflict on the page.',
+    ),
     qualityStatus: sparseText.describe('Recorded quality status.'),
     categoryId: evidenceId.describe('Category identifier.'),
     inheritedAphiaId: evidenceId.describe('Original inheritance marker.'),
@@ -121,6 +142,14 @@ export const traitSchema = z
     parentType: sparseText.describe('Immediate parent measurement type; null at roots.'),
   })
   .describe('Trait evidence node with complete topology; omitted or null facts are unknown.');
+export const traitReferenceSchema = z
+  .object({
+    sourceId: nonNullEvidenceId.describe(
+      'Non-null source identifier used by lifted trait nodes on this page.',
+    ),
+    reference: z.string().min(1).describe('Unmodified source citation.'),
+  })
+  .describe('Deduplicated source citation referenced by trait nodes on this page.');
 export const taxonRecordSchema = z
   .object({
     aphiaId: aphiaIdSchema,
@@ -187,7 +216,7 @@ export const childSchema = taxonRecordSchema
     validAphiaId: true,
     validName: true,
   })
-  .describe('Direct child taxon.');
+  .describe('Direct child taxon, or descendant at descendantRank.');
 export const synonymSchema = taxonRecordSchema
   .pick({
     aphiaId: true,

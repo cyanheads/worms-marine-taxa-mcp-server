@@ -130,6 +130,16 @@ describe('classified bounded requests', () => {
       'AphiaSourcesByAphiaID/1/2',
       'AphiaSourceByAphiaID/1',
       'AphiaSourcesByAphiaID/%2e%2e',
+      'AphiaRecordsByTaxonRankID/',
+      'AphiaRecordsByTaxonRankID/-1',
+      'AphiaRecordsByTaxonRankID/220a',
+      'AphiaRecordsByTaxonRankID/220/1',
+      'AphiaRecordsByTaxonRankID/%2e%2e',
+      'AphiaRecordFullByAphiaID/',
+      'AphiaRecordFullByAphiaID/-1',
+      'AphiaRecordFullByAphiaID/107381a',
+      'AphiaRecordFullByAphiaID/107381/2',
+      'AphiaRecordFullByAphiaID/%2e%2e',
     ])
       await expect(request(scope, path, query, (data) => data)).rejects.toThrow(
         'Unsupported WoRMS endpoint',
@@ -147,6 +157,112 @@ describe('classified bounded requests', () => {
     expect(network.calls.map((url) => [url.pathname, url.search])).toEqual([
       ['/rest/AphiaSourcesByAphiaID/126436', ''],
     ]);
+  });
+  it('allowlists AphiaRecordsByTaxonRankID with belongsTo and offset query keys', async () => {
+    const network = fakeFetch(() => Response.json([{ AphiaID: 107381 }]));
+    using scope = new WormsScope(createMockContext());
+    await expect(
+      settle(
+        request(
+          scope,
+          'AphiaRecordsByTaxonRankID/220',
+          new URLSearchParams({ belongsTo: '106763', offset: '1' }),
+          (data) => data,
+        ),
+      ),
+    ).resolves.toEqual([{ AphiaID: 107381 }]);
+    expect(network.calls.map((url) => [url.pathname, url.search])).toEqual([
+      ['/rest/AphiaRecordsByTaxonRankID/220', '?belongsTo=106763&offset=1'],
+    ]);
+  });
+  it('allowlists AphiaRecordFullByAphiaID with Accept: application/ld+json and settles 404, HTML, Turtle, >8 MiB, and deadlineReserveMs cleanly', async () => {
+    const ldPolicy = {
+      attemptTimeoutMs: 15_000,
+      maxRetries: 1,
+      deadlineReserveMs: 1_000,
+      accept: 'application/ld+json' as const,
+    };
+    const okNet = fakeFetch(() =>
+      Response.json([{ '@id': 'https://aphia.org/id/distribution/1' }]),
+    );
+    using okScope = new WormsScope(createMockContext());
+    await expect(
+      settle(request(okScope, 'AphiaRecordFullByAphiaID/107381', query, (data) => data, ldPolicy)),
+    ).resolves.toEqual([{ '@id': 'https://aphia.org/id/distribution/1' }]);
+    expect(okNet.calls.map((url) => [url.pathname, url.search])).toEqual([
+      ['/rest/AphiaRecordFullByAphiaID/107381', ''],
+    ]);
+
+    // HTTP 404 (nonexistent AphiaID) -> invalid_upstream_response, 1 attempt (nonretryable).
+    const notFoundNet = fakeFetch(() => new Response(null, { status: 404 }));
+    using notFoundScope = new WormsScope(createMockContext());
+    await expect(
+      settle(
+        request(notFoundScope, 'AphiaRecordFullByAphiaID/999999999', query, (d) => d, ldPolicy),
+      ),
+    ).rejects.toMatchObject({
+      code: JsonRpcErrorCode.SerializationError,
+      data: { reason: 'invalid_upstream_response', retryable: false },
+    });
+    expect(notFoundNet.calls).toHaveLength(1);
+
+    // Turtle / malformed JSON -> invalid_upstream_response (nonretryable); HTML -> upstream_unavailable (retried once).
+    for (const [body, reason, count] of [
+      ['@prefix skos: <http://www.w3.org/2004/02/skos/core#> .', 'invalid_upstream_response', 1],
+      ['<!doctype html><html><body>down</body></html>', 'upstream_unavailable', 2],
+    ] as const) {
+      const badNet = fakeFetch(() => new Response(body));
+      using badScope = new WormsScope(createMockContext());
+      await expect(
+        settle(request(badScope, 'AphiaRecordFullByAphiaID/107381', query, (d) => d, ldPolicy)),
+      ).rejects.toMatchObject({ data: { reason } });
+      expect(badNet.calls).toHaveLength(count);
+    }
+
+    // >8 MiB JSON-LD body -> response_too_large and reader cancelled.
+    const cancel = vi.fn();
+    fakeFetch(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new Uint8Array(8 * 1024 * 1024));
+              controller.enqueue(new Uint8Array(1));
+            },
+            cancel,
+          }),
+        ),
+    );
+    using bigScope = new WormsScope(createMockContext());
+    await expect(
+      settle(request(bigScope, 'AphiaRecordFullByAphiaID/107381', query, (d) => d, ldPolicy)),
+    ).rejects.toMatchObject({ data: { reason: 'response_too_large', retryable: false } });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    // Stalled JSON-LD settles via deadlineReserveMs without aborting the 45 s scope.
+    fakeFetch((_url, init) => hang(init));
+    using slowScope = new WormsScope(
+      createMockContext({
+        errors: [
+          {
+            reason: 'upstream_timeout',
+            code: JsonRpcErrorCode.Timeout,
+            when: 'Forced timeout',
+            recovery: 'Retry the same tool later after a brief delay.',
+          },
+        ],
+      }),
+    );
+    vi.advanceTimersByTime(41_000);
+    const err = await settle(
+      request(slowScope, 'AphiaRecordFullByAphiaID/107381', query, (d) => d, ldPolicy).catch(
+        (error: unknown) => error,
+      ),
+    );
+    expect(slowScope.optionalError(err)).toMatchObject({
+      reason: 'upstream_timeout',
+      retryable: true,
+    });
   });
 });
 

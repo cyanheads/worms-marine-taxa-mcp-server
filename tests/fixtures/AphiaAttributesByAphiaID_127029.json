@@ -1,0 +1,254 @@
+[
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "FAO-ASFIS: Species for Fishery Statistics Purposes",
+    "source_id": 197354,
+    "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 127029,
+        "measurementTypeID": 24,
+        "measurementType": "Identifier",
+        "measurementValue": "BFT",
+        "source_id": 197354,
+        "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 127029,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "OSPAR List of Threatened and\/or Declining Species and Habitats",
+    "source_id": 197508,
+    "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 127029,
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "measurementValue": "OSPAR Region V (Wider Atlantic)",
+        "source_id": 197508,
+        "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 127029,
+        "CategoryID": 16,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "458",
+    "source_id": 233206,
+    "reference": "Claro, R. (1994). Caracter\u00edsticas generales de la ictiofauna. p. 55-70. In R. Claro (ed.) Ecolog\u00eda de los peces marinos de Cuba. Instituto de Oceanolog\u00eda Academia de Ciencias de Cuba and Centro de Investigaciones de Quintana Roo.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 127029,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "cm",
+        "source_id": 233206,
+        "reference": "Claro, R. (1994). Caracter\u00edsticas generales de la ictiofauna. p. 55-70. In R. Claro (ed.) Ecolog\u00eda de los peces marinos de Cuba. Instituto de Oceanolog\u00eda Academia de Ciencias de Cuba and Centro de Investigaciones de Quintana Roo.",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 127029,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 127029,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "maximum",
+            "source_id": 233206,
+            "reference": "Claro, R. (1994). Caracter\u00edsticas generales de la ictiofauna. p. 55-70. In R. Claro (ed.) Ecolog\u00eda de los peces marinos de Cuba. Instituto de Oceanolog\u00eda Academia de Ciencias de Cuba and Centro de Investigaciones de Quintana Roo.",
+            "qualitystatus": "checked",
+            "AphiaID_Inherited": 127029,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 127029,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 233206,
+                "reference": "Claro, R. (1994). Caracter\u00edsticas generales de la ictiofauna. p. 55-70. In R. Claro (ed.) Ecolog\u00eda de los peces marinos de Cuba. Instituto de Oceanolog\u00eda Academia de Ciencias de Cuba and Centro de Investigaciones de Quintana Roo.",
+                "qualitystatus": "checked",
+                "AphiaID_Inherited": 127029,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 127029,
+                    "measurementTypeID": 21,
+                    "measurementType": "Sex",
+                    "measurementValue": "male\/unsexed",
+                    "source_id": 233206,
+                    "reference": "Claro, R. (1994). Caracter\u00edsticas generales de la ictiofauna. p. 55-70. In R. Claro (ed.) Ecolog\u00eda de los peces marinos de Cuba. Instituto de Oceanolog\u00eda Academia de Ciencias de Cuba and Centro de Investigaciones de Quintana Roo.",
+                    "qualitystatus": "checked",
+                    "AphiaID_Inherited": 127029,
+                    "CategoryID": 12,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "200",
+    "source_id": 231836,
+    "reference": "Collette, B. B.; Nauen, C. E. (1983). FAO Species Catalogue. Vol. 2. Scombrids of the world. An annotated and illustrated catalogue of tunas, mackerels, bonitos and related species known to date. FAO Fish. Synop. 125(2): i-vii + 1-137.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 127029,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "cm",
+        "source_id": 231836,
+        "reference": "Collette, B. B.; Nauen, C. E. (1983). FAO Species Catalogue. Vol. 2. Scombrids of the world. An annotated and illustrated catalogue of tunas, mackerels, bonitos and related species known to date. FAO Fish. Synop. 125(2): i-vii + 1-137.",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 127029,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 127029,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "common",
+            "source_id": 231836,
+            "reference": "Collette, B. B.; Nauen, C. E. (1983). FAO Species Catalogue. Vol. 2. Scombrids of the world. An annotated and illustrated catalogue of tunas, mackerels, bonitos and related species known to date. FAO Fish. Synop. 125(2): i-vii + 1-137.",
+            "qualitystatus": "checked",
+            "AphiaID_Inherited": 127029,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 127029,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 231836,
+                "reference": "Collette, B. B.; Nauen, C. E. (1983). FAO Species Catalogue. Vol. 2. Scombrids of the world. An annotated and illustrated catalogue of tunas, mackerels, bonitos and related species known to date. FAO Fish. Synop. 125(2): i-vii + 1-137.",
+                "qualitystatus": "checked",
+                "AphiaID_Inherited": 127029,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 127029,
+                    "measurementTypeID": 21,
+                    "measurementType": "Sex",
+                    "measurementValue": "male\/unsexed",
+                    "source_id": 231836,
+                    "reference": "Collette, B. B.; Nauen, C. E. (1983). FAO Species Catalogue. Vol. 2. Scombrids of the world. An annotated and illustrated catalogue of tunas, mackerels, bonitos and related species known to date. FAO Fish. Synop. 125(2): i-vii + 1-137.",
+                    "qualitystatus": "checked",
+                    "AphiaID_Inherited": 127029,
+                    "CategoryID": 12,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 13,
+    "measurementType": "Paraphyletic group",
+    "measurementValue": "Pisces",
+    "source_id": 81,
+    "reference": "Fricke, R., Eschmeyer, W. N. & Van der Laan, R. (eds). (2026). ECoF. Eschmeyer's Catalog of Fishes: Genera, Species, References. California Academy of Sciences. San Francisco. Electronic version accessed dd mmm 2026.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 843664,
+    "CategoryID": 9,
+    "children": []
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 144,
+    "measurementType": "Species exhibits underwater soniferous behaviour",
+    "measurementValue": "Likely to produce sound under natural conditions but unconfirmed",
+    "source_id": 452074,
+    "reference": "Looby, A.; Riera, A.; Vela, S.; Cox, K.; Bravo, S.; Rountree, R.; Juanes, F.; Reynolds, L. K.;  Martin, C. W. (2022). FishSounds. Version 2.0. ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": 55,
+    "children": []
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 154,
+    "measurementType": "Nomenclature code",
+    "measurementValue": "The International Code of Zoological Nomenclature (ICZN)",
+    "source_id": 499801,
+    "reference": "ICZN. (1999). International Code of Zoological Nomenclature. Fourth Edition. The International Trust for Zoological Nomenclature, London, UK. 306 pp. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 2,
+    "CategoryID": 58,
+    "children": []
+  },
+  {
+    "AphiaID": 127029,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "IUCN Red List",
+    "source_id": 127093,
+    "reference": "IUCN Red List of Threatened Species",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 127029,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 127029,
+        "measurementTypeID": 1,
+        "measurementType": "IUCN Red List Category",
+        "measurementValue": "Least Concern",
+        "source_id": 127093,
+        "reference": "IUCN Red List of Threatened Species",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 127029,
+        "CategoryID": 1,
+        "children": [
+          {
+            "AphiaID": 127029,
+            "measurementTypeID": 3,
+            "measurementType": "Year Assessed",
+            "measurementValue": "2021",
+            "source_id": 127093,
+            "reference": "IUCN Red List of Threatened Species",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 127029,
+            "CategoryID": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]

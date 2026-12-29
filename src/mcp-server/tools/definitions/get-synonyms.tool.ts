@@ -12,6 +12,7 @@ import {
   codecTrailer,
   formatData,
   getWormsService,
+  limitSchema,
   localOffsetSchema,
   localPageFields,
   localSlice,
@@ -19,25 +20,32 @@ import {
   offsetSchema,
   page,
   pageSchema,
+  pastEndNotice,
+  resolveLimit,
   segmentPage,
   synonymSchema,
   WormsScope,
 } from '../../../services/worms/index.js';
 export const getSynonymsTool = tool('worms_get_synonyms', {
   description:
-    'Retrieve synonyms for the accepted taxon linked from an AphiaID obtained with worms_resolve_taxon. Consume nextResultOffset within the same upstream offset before advancing page.nextOffset and resetting resultOffset to zero. A present name without an accepted ID has no synonym lookup; inspect it with worms_get_taxon. A full fetched 50-row page has uncertain continuation and may lead to an empty page.',
+    'Retrieve synonyms for the accepted taxon linked from an AphiaID obtained with worms_resolve_taxon, paged locally by limit (default 25, cap 50). Consume nextResultOffset within the same upstream offset before advancing page.nextOffset and resetting resultOffset to zero. A present name without an accepted ID has no synonym lookup; inspect it with worms_get_taxon. A full fetched 50-row page has uncertain continuation and may lead to an empty page.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     aphiaId: aphiaIdInputSchema,
     offset: offsetSchema,
     resultOffset: localOffsetSchema,
+    limit: limitSchema
+      .default(25)
+      .describe(
+        'Maximum synonym rows to return on this page; default 25, cap 50. Values above 50 are clamped.',
+      ),
   }),
   output: z.object({
     ...localPageFields,
     aphiaId: aphiaIdSchema,
     found: z.boolean().describe('Whether the supplied taxon exists.'),
     validAphiaId: aphiaIdSchema.nullable().describe('Accepted taxon ID when known.'),
-    synonyms: z.array(synonymSchema).describe('Whole synonym rows in this byte-budgeted segment.'),
+    synonyms: z.array(synonymSchema).describe('Whole synonym rows on this page.'),
     page: pageSchema.optional().describe('Pagination only when synonym retrieval occurred.'),
     guidance: z.string().nullable().describe('Next step when no accepted taxon is known.'),
     attribution: attributionSchema,
@@ -46,7 +54,12 @@ export const getSynonymsTool = tool('worms_get_synonyms', {
     echo: z
       .object({ offset: z.number().describe('Requested one-based offset.') })
       .describe('Effective pagination.'),
-    notice: z.string().optional().describe('Guidance for an empty synonym page past the first.'),
+    notice: z
+      .string()
+      .optional()
+      .describe(
+        'Guidance for an empty synonym page past the first, past-end resultOffset, or clamped limit.',
+      ),
   },
   enrichmentTrailer: codecTrailer('echo', 'notice'),
   errors: [
@@ -119,46 +132,47 @@ export const getSynonymsTool = tool('worms_get_synonyms', {
       record?.validAphiaId ?? (record?.status === 'accepted' ? record.aphiaId : null);
     const synonyms =
       validAphiaId === null ? [] : await service.synonyms(validAphiaId, input.offset, scope);
+    const { limit, clampNotice } = resolveLimit(input.limit, 25, 50);
+    const notice = [
+      validAphiaId !== null && synonyms.length === 0 && input.offset > 1
+        ? 'No synonyms were returned for this page; call worms_get_synonyms with offset: 1 to inspect the first page.'
+        : undefined,
+      synonyms.length > 0 && input.resultOffset >= synonyms.length
+        ? pastEndNotice('resultOffset', synonyms.length)
+        : undefined,
+      clampNotice,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const enrichment = {
       echo: { offset: input.offset },
-      ...(validAphiaId !== null && synonyms.length === 0 && input.offset > 1
-        ? {
-            notice:
-              'No synonyms were returned for this page; call worms_get_synonyms with offset: 1 to inspect the first page.',
-          }
-        : {}),
+      ...(notice ? { notice } : {}),
     };
     ctx.enrich(enrichment);
     scope.check();
-    return localSlice(
-      synonyms,
-      input.resultOffset,
-      (segment, pagination) => ({
-        aphiaId: input.aphiaId,
-        found: record !== null,
-        validAphiaId,
-        synonyms: segment,
-        ...pagination,
-        ...(validAphiaId !== null
-          ? {
-              page: segmentPage(
-                page(input.offset, synonyms.length),
-                segment.length,
-                pagination.nextResultOffset === null,
-              ),
-            }
-          : {}),
-        guidance:
-          record === null
-            ? 'Call worms_resolve_taxon with a scientific name to find an AphiaID.'
-            : validAphiaId === null
-              ? 'Call worms_get_taxon with the original AphiaID to inspect its taxonomic status; use worms_list_reference with topic: statuses.'
-              : null,
-        attribution: attribution(),
-      }),
-      enrichment,
-      () => scope.check(),
-    );
+    return localSlice(synonyms, input.resultOffset, limit, (segment, pagination) => ({
+      aphiaId: input.aphiaId,
+      found: record !== null,
+      validAphiaId,
+      synonyms: segment,
+      ...pagination,
+      ...(validAphiaId !== null
+        ? {
+            page: segmentPage(
+              page(input.offset, synonyms.length),
+              segment.length,
+              pagination.nextResultOffset === null,
+            ),
+          }
+        : {}),
+      guidance:
+        record === null
+          ? 'Call worms_resolve_taxon with a scientific name to find an AphiaID.'
+          : validAphiaId === null
+            ? 'Call worms_get_taxon with the original AphiaID to inspect its taxonomic status; use worms_list_reference with topic: statuses.'
+            : null,
+      attribution: attribution(),
+    }));
   },
   format: formatData,
 });

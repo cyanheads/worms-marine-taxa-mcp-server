@@ -1,5 +1,5 @@
 /**
- * @fileoverview Complete-result budget and lossless stateless continuation contracts.
+ * @fileoverview Count-based pagination and lossless stateless continuation contracts.
  * @module tests/tools/budget.test
  */
 import { z } from '@cyanheads/mcp-ts-core';
@@ -102,15 +102,17 @@ it.each(['names', 'ids'] as const)(
           : runToolContract(getTaxonTool, { aphiaIds: ids, inputOffset }),
       );
       expectParity(result);
-      expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
       expect(network.calls.length - before).toBe(1);
+      const expectedBatch = mode === 'names' ? Math.min(50, 25 + (matchOffset > 0 ? 1 : 0)) : 10;
       const sent = network.calls
         .at(-1)
         ?.searchParams.getAll(mode === 'names' ? 'scientificnames[]' : 'aphiaids[]');
       expect(sent).toEqual(
         mode === 'names'
-          ? inputs.slice(inputOffset, inputOffset + 50)
-          : ids.slice(inputOffset, inputOffset + 50).map((id) => String(id).split(':').at(-1)),
+          ? inputs.slice(inputOffset, inputOffset + expectedBatch)
+          : ids
+              .slice(inputOffset, inputOffset + expectedBatch)
+              .map((id) => String(id).split(':').at(-1)),
       );
       const data = result.structuredContent as {
         results: (typeof seen)[number][];
@@ -188,7 +190,6 @@ it.each(['names', 'ids'] as const)(
           : runToolContract(getTaxonTool, { aphiaIds: Array(500).fill(1), inputOffset }),
       );
       expectParity(result);
-      expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
       expect(result.structuredContent).not.toHaveProperty('deferredInputs');
       const data = result.structuredContent as {
         results: { inputIndex: number }[];
@@ -264,7 +265,6 @@ it('pages full Aphia records with content at most 1.5x structured bytes', async 
   for (let inputOffset: number | null = 0; inputOffset !== null; ) {
     const result = await settle(runToolContract(getTaxonTool, { aphiaIds: ids, inputOffset }));
     expectParity(result);
-    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
     expect(Buffer.byteLength(contentText(result))).toBeLessThanOrEqual(
       1.5 * Buffer.byteLength(JSON.stringify(result.structuredContent)),
     );
@@ -277,7 +277,7 @@ it('pages full Aphia records with content at most 1.5x structured bytes', async 
     inputOffset = data.nextInputOffset;
   }
   expect(collected).toEqual(ids);
-  expect(pages[0]).toBeGreaterThanOrEqual(9);
+  expect(pages).toEqual([10, 10]);
   expect(network.calls).toHaveLength(pages.length);
 });
 
@@ -290,7 +290,9 @@ it('sends scientific names from inputOffset and pages across 50-name boundaries'
         .map((name) => [record(names.indexOf(name) + 1, { scientificname: name })]),
     ),
   );
-  const result = await settle(runToolContract(resolveTaxonTool, { names, inputOffset: 45 }));
+  const result = await settle(
+    runToolContract(resolveTaxonTool, { names, inputOffset: 45, limit: 50 }),
+  );
   expectParity(result);
   expect(network.calls).toHaveLength(1);
   expect(network.calls[0]?.searchParams.getAll('scientificnames[]')).toEqual(names.slice(45, 95));
@@ -301,19 +303,20 @@ it('sends scientific names from inputOffset and pages across 50-name boundaries'
     names.slice(45, 95).map((name, i) => [45 + i, name, 46 + i]),
   );
   expect(result.structuredContent).toMatchObject({
-    budgetLimited: false,
     nextInputOffset: 95,
     nextMatchOffset: 0,
     deferredCount: 25,
   });
 });
 
-it('discloses exact requiredBytes for an oversized fuzzy group with two enrichment fields', async () => {
+it('pages a large fuzzy group by caller limit while preserving both enrichment fields', async () => {
   const matches = Array.from({ length: 50 }, (_, i) =>
     record(i + 1, { scientificname: `${i}${'x'.repeat(12000)}`, authority: null }),
   );
   const network = fakeFetch(() => Response.json([matches]));
-  const result = await settle(runToolContract(resolveTaxonTool, { names: ['A'], fuzzy: true }));
+  const result = await settle(
+    runToolContract(resolveTaxonTool, { names: ['A'], fuzzy: true, limit: 1 }),
+  );
   expectParity(result);
   expect(network.calls).toHaveLength(1);
   expect(network.calls[0]?.pathname).toBe('/rest/AphiaRecordsByMatchNames');
@@ -321,12 +324,12 @@ it('discloses exact requiredBytes for an oversized fuzzy group with two enrichme
     results: [{ inputIndex: 0, matchOffset: 0, partialGroup: true, matches: [{ aphiaId: 1 }] }],
     nextInputOffset: 0,
     nextMatchOffset: 1,
-    oversizedItem: true,
     echo: { fuzzy: true, matchAuthority: false },
     notice:
       'The scientific-name group at inputIndex 0 returned 50 matches; completeness is unknown. Call worms_resolve_taxon with fuzzy: false and omit matchAuthority, or retry with a fuller name for that group, such as genus plus species epithet.',
-    requiredBytes: Buffer.byteLength(JSON.stringify(result)),
   });
+  for (const removed of ['byteBudget', 'budgetLimited', 'oversizedItem', 'requiredBytes'])
+    expect(result.structuredContent).not.toHaveProperty(removed);
 });
 
 type NamePage = {
@@ -334,8 +337,6 @@ type NamePage = {
   nextInputOffset: number | null;
   nextMatchOffset: number | null;
   deferredCount: number;
-  oversizedItem: boolean;
-  requiredBytes?: number;
   echo: unknown;
   notice?: string;
 };
@@ -355,8 +356,8 @@ function fakeNameGroups(match: (name: string, index: number) => Record<string, u
   );
 }
 
-/** Follow both scientific continuation coordinates, checking each page's surfaces and budget. */
-async function walkNames(names: string[], matchAuthority?: boolean) {
+/** Follow both scientific continuation coordinates, checking each page's surfaces. */
+async function walkNames(names: string[], options?: { matchAuthority?: boolean; limit?: number }) {
   const pages: NamePage[] = [];
   let inputOffset = 0;
   let matchOffset = 0;
@@ -366,14 +367,14 @@ async function walkNames(names: string[], matchAuthority?: boolean) {
         names,
         inputOffset,
         matchOffset,
-        ...(matchAuthority === undefined ? {} : { fuzzy: true, matchAuthority }),
+        ...(options?.limit === undefined ? {} : { limit: options.limit }),
+        ...(options?.matchAuthority === undefined
+          ? {}
+          : { fuzzy: true, matchAuthority: options.matchAuthority }),
       }),
     );
     expectParity(result);
     const data = result.structuredContent as NamePage;
-    const bytes = Buffer.byteLength(JSON.stringify(result));
-    if (data.oversizedItem) expect(data.requiredBytes).toBe(bytes);
-    else expect(bytes).toBeLessThanOrEqual(24000);
     pages.push(data);
     if (data.nextInputOffset === null) return pages;
     inputOffset = data.nextInputOffset;
@@ -401,15 +402,15 @@ it('continues matches inside a single name group then preserves the next miss', 
       url.searchParams.getAll('scientificnames[]').map((name) => (name === 'A' ? matches : [])),
     );
   });
-  const pages = await walkNames(['A', 'B'], true);
-  expect(pages.length).toBeGreaterThan(1);
+  const pages = await walkNames(['A', 'B'], { matchAuthority: true });
+  expect(pages).toHaveLength(3);
   expect(network.calls).toHaveLength(pages.length);
-  for (const data of pages)
+  for (const data of pages.slice(0, 2))
     expect(data).toMatchObject({
-      oversizedItem: false,
       notice: expect.stringContaining('completeness is unknown'),
       echo: { fuzzy: true, matchAuthority: true },
     });
+  expect(pages[2]).not.toHaveProperty('notice');
   expect(pages.at(-1)?.results.at(-1)?.inputIndex).toBe(1);
   expect(pages.flatMap((data) => data.results.flatMap((row) => row.matches))).toEqual(
     Array.from({ length: 50 }, (_, i) =>
@@ -420,7 +421,7 @@ it('continues matches inside a single name group then preserves the next miss', 
 
 it('pages B0–B9 + A with unchanged results, echo, continuation, and the 50-match notice only where that group is', async () => {
   const network = fakeNameGroups(longAuthorities);
-  const pages = await walkNames(B0_TO_B9_AND_A);
+  const pages = await walkNames(B0_TO_B9_AND_A, { limit: 9 });
   expect(network.calls).toHaveLength(pages.length);
   expect(
     pages.map((data) => [
@@ -435,23 +436,9 @@ it('pages B0–B9 + A with unchanged results, echo, continuation, and the 50-mat
         [0, 0, 1],
         [1, 0, 1],
         [2, 0, 1],
-      ],
-      3,
-      0,
-      8,
-    ],
-    [
-      [
         [3, 0, 1],
         [4, 0, 1],
         [5, 0, 1],
-      ],
-      6,
-      0,
-      5,
-    ],
-    [
-      [
         [6, 0, 1],
         [7, 0, 1],
         [8, 0, 1],
@@ -463,17 +450,17 @@ it('pages B0–B9 + A with unchanged results, echo, continuation, and the 50-mat
     [
       [
         [9, 0, 1],
-        [10, 0, 6],
+        [10, 0, 8],
       ],
       10,
-      6,
+      8,
       1,
     ],
-    [[[10, 6, 9]], 10, 15, 1],
-    [[[10, 15, 9]], 10, 24, 1],
-    [[[10, 24, 9]], 10, 33, 1],
-    [[[10, 33, 9]], 10, 42, 1],
-    [[[10, 42, 8]], null, null, 0],
+    [[[10, 8, 9]], 10, 17, 1],
+    [[[10, 17, 9]], 10, 26, 1],
+    [[[10, 26, 9]], 10, 35, 1],
+    [[[10, 35, 9]], 10, 44, 1],
+    [[[10, 44, 6]], null, null, 0],
   ]);
   for (const data of pages) {
     expect(data.echo).toStrictEqual({ marineOnly: true, extantOnly: true, fuzzy: false });
@@ -487,7 +474,7 @@ it('pages B0–B9 + A with unchanged results, echo, continuation, and the 50-mat
 
 it('names every 50-match inputIndex a page holds, never the submitted names', async () => {
   fakeNameGroups((name) => ({ scientificname: name, authority: null }));
-  const [data, ...rest] = await walkNames(['A', 'B0', 'A']);
+  const [data, ...rest] = await walkNames(['A', 'B0', 'A'], { limit: 200 });
   expect(rest).toEqual([]);
   expect(data?.results.map((row) => [row.inputIndex, row.matches.length])).toEqual([
     [0, 50],
@@ -502,7 +489,7 @@ it('names every 50-match inputIndex a page holds, never the submitted names', as
 it('adds fuzzy: false to the 50-match notice only after a fuzzy call', async () => {
   const network = fakeNameGroups((name) => ({ scientificname: name, authority: null }));
   const result = await settle(
-    runToolContract(resolveTaxonTool, { names: ['A', 'B0', 'A'], fuzzy: true }),
+    runToolContract(resolveTaxonTool, { names: ['A', 'B0', 'A'], fuzzy: true, limit: 200 }),
   );
   expectParity(result);
   expect(network.calls.map((url) => url.pathname)).toEqual(['/rest/AphiaRecordsByMatchNames']);
@@ -540,20 +527,19 @@ it.each([
   },
 );
 
-it('measures an oversized item without the notice its page does not hold', async () => {
+it('omits a 50-match notice from an earlier page holding a large match', async () => {
   fakeNameGroups((name) => ({
     scientificname: name,
     authority: name === 'A' ? null : '§'.repeat(30000),
   }));
-  const [oversized, ...rest] = await walkNames(['B0', 'A']);
-  expect(oversized).toMatchObject({
+  const [firstPage, ...rest] = await walkNames(['B0', 'A'], { limit: 1 });
+  expect(firstPage).toMatchObject({
     results: [{ inputIndex: 0, matches: [{ aphiaId: 1 }] }],
-    oversizedItem: true,
     nextInputOffset: 1,
     nextMatchOffset: 0,
   });
-  expect(oversized).not.toHaveProperty('notice');
-  expect(rest.map((data) => data.results.map((row) => row.inputIndex))).toEqual([[1]]);
+  expect(firstPage).not.toHaveProperty('notice');
+  expect(rest[0]?.results.map((row) => row.inputIndex)).toEqual([1]);
   expect(rest[0]?.notice).toBe(
     'The scientific-name group at inputIndex 1 returned 50 matches; completeness is unknown. Call worms_resolve_taxon with a fuller name for that group, such as genus plus species epithet.',
   );
@@ -578,7 +564,6 @@ it('pages singleton common names while repeating the unchanged full primary reco
       runToolContract(getTaxonTool, { aphiaIds: [1], includeVernaculars: true, vernacularOffset }),
     );
     expectParity(result);
-    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
     const data = result.structuredContent as {
       results: { record: unknown; vernaculars: unknown[] }[];
       nextVernacularOffset: number | null;
@@ -632,13 +617,11 @@ it.each([undefined, 'CONTEXT SOURCE (DEEPSEA)'])(
       );
       pages++;
       expectParity(result);
-      expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
       const data = result.structuredContent as {
         results: { record: unknown; sources: unknown[] }[];
         nextSourceOffset: number | null;
         nextInputOffset: number | null;
         nextVernacularOffset: null;
-        budgetLimited: boolean;
       };
       expect(data.results).toHaveLength(1);
       expect(data.results[0]?.record).toEqual(primary);
@@ -653,7 +636,6 @@ it.each([undefined, 'CONTEXT SOURCE (DEEPSEA)'])(
         expect(data.nextInputOffset).toBeNull();
         break;
       }
-      expect(data.budgetLimited).toBe(true);
       expect(data.nextInputOffset).toBe(0);
       expect(data.nextSourceOffset).toBe(sourceOffset + data.results[0]!.sources.length);
       sourceOffset = data.nextSourceOffset;
@@ -666,7 +648,7 @@ it.each([undefined, 'CONTEXT SOURCE (DEEPSEA)'])(
   },
 );
 
-it('discloses an oversized source row, advances past it, and ends past the list', async () => {
+it('retains a large source row intact, pages by limit, and emits a past-end notice', async () => {
   const reference = '海'.repeat(10000);
   fakeFetch((url) =>
     Response.json(
@@ -675,22 +657,33 @@ it('discloses an oversized source row, advances past it, and ends past the list'
         : [{ source_id: 1, reference }, { source_id: 2 }],
     ),
   );
-  const call = (sourceOffset: number) =>
-    settle(runToolContract(getTaxonTool, { aphiaIds: [1], includeSources: true, sourceOffset }));
-  const oversized = await call(0);
-  expectParity(oversized);
-  expect(oversized.structuredContent).toMatchObject({
+  const call = (sourceOffset: number, limit?: number) =>
+    settle(
+      runToolContract(getTaxonTool, {
+        aphiaIds: [1],
+        includeSources: true,
+        sourceOffset,
+        ...(limit === undefined ? {} : { limit }),
+      }),
+    );
+  const first = await call(0, 1);
+  expectParity(first);
+  expect(first.structuredContent).toMatchObject({
     results: [{ record: { aphiaId: 1 }, sources: [{ sourceId: 1, reference }] }],
-    oversizedItem: true,
     nextSourceOffset: 1,
     nextInputOffset: 0,
-    requiredBytes: Buffer.byteLength(JSON.stringify(oversized)),
   });
-  const last = await call(1);
+  const last = await call(1, 1);
   expectParity(last);
   expect(last.structuredContent).toMatchObject({
     results: [{ sources: [{ sourceId: 2 }] }],
-    oversizedItem: false,
+    nextSourceOffset: null,
+    nextInputOffset: null,
+  });
+  const both = await call(0);
+  expectParity(both);
+  expect(both.structuredContent).toMatchObject({
+    results: [{ record: { aphiaId: 1 }, sources: [{ sourceId: 1, reference }, { sourceId: 2 }] }],
     nextSourceOffset: null,
     nextInputOffset: null,
   });
@@ -701,6 +694,7 @@ it('discloses an oversized source row, advances past it, and ends past the list'
     nextSourceOffset: null,
     nextInputOffset: null,
     deferredCount: 0,
+    notice: expect.stringMatching(/2.*sourceOffset: 0/),
   });
 });
 
@@ -764,7 +758,6 @@ it.each(
     for (;;) {
       const result = await settle(call(1, resultOffset));
       expectParity(result);
-      expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
       const data = result.structuredContent as {
         synonyms?: { aphiaId: number }[];
         children?: { aphiaId: number }[];
@@ -867,7 +860,6 @@ it('retains ordered opaque crosswalk identifiers and successful empty types acro
   for (;;) {
     const result = await settle(runToolContract(crosswalkIdTool, { aphiaId: 1, resultOffset }));
     expectParity(result);
-    expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24000);
     const data = result.structuredContent as {
       ids: { algaebase: string[]; bold: string[]; lsid: string[] };
       nextResultOffset: number | null;
@@ -889,21 +881,33 @@ it('retains ordered opaque crosswalk identifiers and successful empty types acro
   expect(all).toEqual(ids);
 });
 
-it('discloses an indivisible oversized item and advances without clipping', async () => {
+it('retains a large distribution row intact without byte clipping and pages by limit', async () => {
   const locality = '海'.repeat(10000);
   fakeFetch(withStatus(record(1), () => Response.json([{ locality }, { locality: 'last' }])));
-  const result = await settle(runToolContract(getDistributionsTool, { aphiaId: 1 }));
-  expectParity(result);
-  expect(result.structuredContent).toMatchObject({
-    distributions: [{ locality }],
-    oversizedItem: true,
-    nextResultOffset: 1,
-    requiredBytes: Buffer.byteLength(JSON.stringify(result)),
+  const all = await settle(runToolContract(getDistributionsTool, { aphiaId: 1 }));
+  expectParity(all);
+  expect(all.structuredContent).toMatchObject({
+    distributions: [{ locality }, { locality: 'last' }],
+    returnedCount: 2,
+    totalCount: 2,
+    nextResultOffset: null,
   });
-  const last = await settle(runToolContract(getDistributionsTool, { aphiaId: 1, resultOffset: 1 }));
+  const first = await settle(runToolContract(getDistributionsTool, { aphiaId: 1, limit: 1 }));
+  expectParity(first);
+  expect(first.structuredContent).toMatchObject({
+    distributions: [{ locality }],
+    returnedCount: 1,
+    totalCount: 2,
+    nextResultOffset: 1,
+  });
+  const last = await settle(
+    runToolContract(getDistributionsTool, { aphiaId: 1, resultOffset: 1, limit: 1 }),
+  );
   expectParity(last);
   expect(last.structuredContent).toMatchObject({
     distributions: [{ locality: 'last' }],
+    returnedCount: 1,
+    totalCount: 2,
     nextResultOffset: null,
   });
 });
@@ -919,7 +923,7 @@ it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])(
   },
 );
 
-it('returns terminal empty evidence for a position past the local sequence', async () => {
+it('returns terminal empty evidence and a past-end notice for a position past the local sequence', async () => {
   fakeFetch(withStatus(record(1), () => Response.json([{ locality: null }])));
   const result = await settle(
     runToolContract(getDistributionsTool, { aphiaId: 1, resultOffset: 99 }),
@@ -930,10 +934,11 @@ it('returns terminal empty evidence for a position past the local sequence', asy
     totalCount: 1,
     returnedCount: 0,
     nextResultOffset: null,
+    notice: expect.stringMatching(/1.*resultOffset: 0/),
   });
 });
 
-it('includes effective-filter enrichment when selecting a byte-boundary prefix', async () => {
+it('keeps returnedCount equal to the caller limit regardless of effective-filter enrichment size', async () => {
   const value = 'x'.repeat(512);
   fakeFetch(
     withStatus(record(1), () =>
@@ -958,8 +963,8 @@ it('includes effective-filter enrichment when selecting a byte-boundary prefix',
   );
   expectParity(plain);
   expectParity(enriched);
-  expect(Buffer.byteLength(JSON.stringify(enriched))).toBeLessThanOrEqual(24000);
   const ordinary = plain.structuredContent as { returnedCount: number };
   const withEcho = enriched.structuredContent as { returnedCount: number };
-  expect(withEcho.returnedCount).toBeLessThan(ordinary.returnedCount);
+  expect(ordinary.returnedCount).toBe(25);
+  expect(withEcho.returnedCount).toBe(ordinary.returnedCount);
 });

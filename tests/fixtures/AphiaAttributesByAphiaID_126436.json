@@ -1,0 +1,918 @@
+[
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "FAO-ASFIS: Species for Fishery Statistics Purposes",
+    "source_id": 197354,
+    "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 24,
+        "measurementType": "Identifier",
+        "measurementValue": "COD",
+        "source_id": 197354,
+        "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "OSPAR List of Threatened and\/or Declining Species and Habitats",
+    "source_id": 197508,
+    "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "measurementValue": "OSPAR Region II (Greater North Sea)",
+        "source_id": 197508,
+        "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 16,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "OSPAR List of Threatened and\/or Declining Species and Habitats",
+    "source_id": 197508,
+    "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 25,
+        "measurementType": "OSPAR Region where species is under threat and\/or in decline",
+        "measurementValue": "OSPAR Region III (Celtic Seas)",
+        "source_id": 197508,
+        "reference": "OSPAR List of Threatened and\/or Declining Species and Habitats. Reference Number: 2008-6.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 16,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197546,
+    "reference": "Daniel Oesterwind, Iwona Psuty, Marzenna Pachur, Christian von Dorrien, Adam Lejk, Michele Casini, Niklas Larson. (2013). Proportion of large fish in the community. HELCOM Core Indicator Report. ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 29,
+        "measurementType": "HELCOM core biodiversity indicators",
+        "measurementValue": "Proportion of large fish in the community",
+        "source_id": 197546,
+        "reference": "Daniel Oesterwind, Iwona Psuty, Marzenna Pachur, Christian von Dorrien, Adam Lejk, Michele Casini, Niklas Larson. (2013). Proportion of large fish in the community. HELCOM Core Indicator Report. ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 29,
+        "measurementType": "HELCOM core biodiversity indicators",
+        "measurementValue": "Fishing mortality (F)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 29,
+        "measurementType": "HELCOM core biodiversity indicators",
+        "measurementValue": "Spawning Stock Biomass (SSB)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 37,
+        "measurementType": "OSPAR candidate indicators: Greater North Sea including outside EU",
+        "measurementValue": "Size composition in fish communities (LFI) (D1 Fish Ceph 2)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 37,
+        "measurementType": "OSPAR candidate indicators: Greater North Sea including outside EU",
+        "measurementValue": "Size composition in fish communities (LFI) (D4 Foodweb 3)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Size composition in fish communities (LFI) (D1 Fish Ceph 2)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Size composition in fish communities (LFI) (D4 Foodweb 3)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Fishing mortality (F)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 38,
+        "measurementType": "OSPAR candidate indicators: North Sea",
+        "measurementValue": "Fishing mortality (F)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 38,
+        "measurementType": "OSPAR candidate indicators: North Sea",
+        "measurementValue": "Fishing mortality (F)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Fishing mortality (F)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "150",
+    "source_id": 1,
+    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "cm",
+        "source_id": 1,
+        "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 126436,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "maximum",
+            "source_id": 1,
+            "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 126436,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 126436,
+                "measurementTypeID": 22,
+                "measurementType": "Locality (MRGID)",
+                "measurementValue": "1920",
+                "source_id": 1,
+                "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 126436,
+                "CategoryID": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 220682,
+    "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 46,
+        "measurementType": "OSPAR common indicators: Greater North Sea",
+        "measurementValue": "Fish abundance (sensitive species) (D1 Fish Ceph 1) (1.2.1)",
+        "source_id": 220682,
+        "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 220682,
+    "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 45,
+        "measurementType": "OSPAR common indicators: Celtic Seas",
+        "measurementValue": "Fish abundance (sensitive species) (D1 Fish Ceph 1) (1.2.1)",
+        "source_id": 220682,
+        "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 220682,
+    "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 44,
+        "measurementType": "OSPAR common indicators: Bay of Biscay and Iberian Coast",
+        "measurementValue": "Fish abundance (sensitive species) (D1 Fish Ceph 1) (1.2.1)",
+        "source_id": 220682,
+        "reference": "Greenstreet et al. (2012). Demersal fish biodiversity: species-level indicators and trends-based targets for the Marine Strategy Framework Directive. ICES Journal of Marine Science. 69: 1789-1801 (Supporting online material).",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 37,
+        "measurementType": "OSPAR candidate indicators: Greater North Sea including outside EU",
+        "measurementValue": "Size composition in fish communities (LFI) (D1 Fish Ceph 2) (1.7.1)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 37,
+        "measurementType": "OSPAR candidate indicators: Greater North Sea including outside EU",
+        "measurementValue": "Size composition in fish communities (LFI) (D4 Foodweb 3) (4.2.1)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Size composition in fish communities (LFI) (D1 Fish Ceph 2) (1.7.1)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197615,
+    "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Size composition in fish communities (LFI) (D4 Foodweb 3) (4.2.1)",
+        "source_id": 197615,
+        "reference": "List of Common and Candidate indicators - species list from Greenstreet et al. 1999 - updated and confirmed by author",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Fishing mortality (F) (3.1.1)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 38,
+        "measurementType": "OSPAR candidate indicators: North Sea",
+        "measurementValue": "Fishing mortality (F) (3.1.1)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 38,
+        "measurementType": "OSPAR candidate indicators: North Sea",
+        "measurementValue": "Fishing mortality (F) (3.1.1)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "MSFD indicators",
+    "source_id": 197549,
+    "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 36,
+        "measurementType": "OSPAR candidate indicators: Celtic Seas",
+        "measurementValue": "Fishing mortality (F) (3.1.1)",
+        "source_id": 197549,
+        "reference": "ICES. 2015. Report of the Workshop on guidance for the review of MSFD decision descriptor 3 \u2013 commercial fish and shellfish II (WKGMSFDD3-II), 10-12 February 2015, ICES Headquarters, Denmark. ICES CM 2015\\ACOM:48. 36 pp.at ",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "200",
+    "source_id": 231780,
+    "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "cm",
+        "source_id": 231780,
+        "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 126436,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "maximum",
+            "source_id": 231780,
+            "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+            "qualitystatus": "checked",
+            "AphiaID_Inherited": 126436,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 126436,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 231780,
+                "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+                "qualitystatus": "checked",
+                "AphiaID_Inherited": 126436,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 126436,
+                    "measurementTypeID": 21,
+                    "measurementType": "Sex",
+                    "measurementValue": "male\/unsexed",
+                    "source_id": 231780,
+                    "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+                    "qualitystatus": "checked",
+                    "AphiaID_Inherited": 126436,
+                    "CategoryID": 12,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "100",
+    "source_id": 231780,
+    "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "cm",
+        "source_id": 231780,
+        "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 126436,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "common",
+            "source_id": 231780,
+            "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+            "qualitystatus": "checked",
+            "AphiaID_Inherited": 126436,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 126436,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 231780,
+                "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+                "qualitystatus": "checked",
+                "AphiaID_Inherited": 126436,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 126436,
+                    "measurementTypeID": 21,
+                    "measurementType": "Sex",
+                    "measurementValue": "male\/unsexed",
+                    "source_id": 231780,
+                    "reference": "Cohen, D.M.; Inada, T.; Iwamoto, T.; Scialabba, N. (1990). FAO species catalogue. Vol. 10. Gadiform fishes of the world (Order Gadiformes). An annotated and illustrated catalogue of cods, hakes, grenadiers and other gadiform fishes known to date. FAO Fish. Synop. 125(10). Rome: FAO. 442 p.",
+                    "qualitystatus": "checked",
+                    "AphiaID_Inherited": 126436,
+                    "CategoryID": 12,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 13,
+    "measurementType": "Paraphyletic group",
+    "measurementValue": "Pisces",
+    "source_id": 81,
+    "reference": "Fricke, R., Eschmeyer, W. N. & Van der Laan, R. (eds). (2026). ECoF. Eschmeyer's Catalog of Fishes: Genera, Species, References. California Academy of Sciences. San Francisco. Electronic version accessed dd mmm 2026.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 843664,
+    "CategoryID": 9,
+    "children": []
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "HELCOM Red List",
+    "source_id": 390895,
+    "reference": "HELCOM Red List",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 131,
+        "measurementType": "HELCOM Red List Category",
+        "measurementValue": "Vulnerable",
+        "source_id": 390895,
+        "reference": "HELCOM Red List",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 1,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 144,
+    "measurementType": "Species exhibits underwater soniferous behaviour",
+    "measurementValue": "Produces active sound under natural conditions",
+    "source_id": 452133,
+    "reference": "Hawkins, A. D.; Rasmussen, K. J. (1978). The Calls of Gadoid Fish. Journal of the Marine Biological Association of the United Kingdom, 58(4): 891-911.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 55,
+    "children": []
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 154,
+    "measurementType": "Nomenclature code",
+    "measurementValue": "The International Code of Zoological Nomenclature (ICZN)",
+    "source_id": 499801,
+    "reference": "ICZN. (1999). International Code of Zoological Nomenclature. Fourth Edition. The International Trust for Zoological Nomenclature, London, UK. 306 pp. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 2,
+    "CategoryID": 58,
+    "children": []
+  },
+  {
+    "AphiaID": 126436,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "IUCN Red List",
+    "source_id": 127093,
+    "reference": "IUCN Red List of Threatened Species",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 126436,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 126436,
+        "measurementTypeID": 1,
+        "measurementType": "IUCN Red List Category",
+        "measurementValue": "Vulnerable",
+        "source_id": 127093,
+        "reference": "IUCN Red List of Threatened Species",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 126436,
+        "CategoryID": 1,
+        "children": [
+          {
+            "AphiaID": 126436,
+            "measurementTypeID": 2,
+            "measurementType": "Criteria",
+            "measurementValue": "A1bd",
+            "source_id": 127093,
+            "reference": "IUCN Red List of Threatened Species",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 126436,
+            "CategoryID": null,
+            "children": [
+              {
+                "AphiaID": 126436,
+                "measurementTypeID": 3,
+                "measurementType": "Year Assessed",
+                "measurementValue": "1996",
+                "source_id": 127093,
+                "reference": "IUCN Red List of Threatened Species",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 126436,
+                "CategoryID": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

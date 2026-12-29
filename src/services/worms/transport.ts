@@ -99,7 +99,7 @@ export function disposeTransport() {
 }
 
 const allowedEndpoint =
-  /^Aphia(?:RecordsByNames|RecordsByMatchNames|RecordsByAphiaIDs|RecordByAphiaID\/\d+|RecordsByVernacular\/[^/]+|VernacularsByAphiaID\/\d+|SourcesByAphiaID\/\d+|ClassificationByAphiaID\/\d+|ChildrenByAphiaID\/\d+|TaxonRanksByID\/-1|AttributeKeysByID\/0|SynonymsByAphiaID\/\d+|DistributionsByAphiaID\/\d+|AttributesByAphiaID\/\d+|ExternalIDByAphiaID\/\d+|RecordByExternalID\/[^/]+)$/;
+  /^Aphia(?:RecordsByNames|RecordsByMatchNames|RecordsByAphiaIDs|RecordByAphiaID\/\d+|RecordFullByAphiaID\/\d+|RecordsByTaxonRankID\/\d+|RecordsByVernacular\/[^/]+|VernacularsByAphiaID\/\d+|SourcesByAphiaID\/\d+|ClassificationByAphiaID\/\d+|ChildrenByAphiaID\/\d+|TaxonRanksByID\/-1|AttributeKeysByID\/0|SynonymsByAphiaID\/\d+|DistributionsByAphiaID\/\d+|AttributesByAphiaID\/\d+|ExternalIDByAphiaID\/\d+|RecordByExternalID\/[^/]+)$/;
 const allowedQueryKeys = new Set([
   'scientificnames[]',
   'aphiaids[]',
@@ -108,6 +108,7 @@ const allowedQueryKeys = new Set([
   'extant_only',
   'match_authority',
   'offset',
+  'belongsTo',
   'include_children',
   'include_inherited',
   'type',
@@ -131,6 +132,7 @@ export type RequestPolicy = {
   attemptTimeoutMs: number;
   maxRetries: number;
   deadlineReserveMs?: number;
+  accept?: 'application/json' | 'application/ld+json';
 };
 
 /** Fetch one allowlisted endpoint with bounded reading, validation and retries. */
@@ -170,7 +172,10 @@ export async function request<T>(
             try {
               const response = await fetch(
                 `https://www.marinespecies.org/rest/${endpoint}?${query}`,
-                { signal: fetchSignal, headers: { Accept: 'application/json' } },
+                {
+                  signal: fetchSignal,
+                  headers: { Accept: policy.accept ?? 'application/json' },
+                },
               );
               if (response.status === 204) {
                 await response.body?.cancel();

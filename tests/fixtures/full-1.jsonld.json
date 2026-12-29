@@ -1,0 +1,394 @@
+[
+  {
+    "@id": "_:b0",
+    "@type": [
+      "https://aphia.org/ns/taxon-name/Taxon",
+      "http://www.w3.org/2004/02/skos/core#Concept"
+    ],
+    "https://aphia.org/ns/taxon-name/hasAcceptedName": [
+      {
+        "@id": "https://aphia.org/id/taxname/1"
+      }
+    ],
+    "https://aphia.org/ns/attribute-trait/hasHabitat": [
+      {
+        "@id": "https://aphia.org/id/environment/marine"
+      },
+      {
+        "@id": "https://aphia.org/id/environment/fresh"
+      },
+      {
+        "@id": "https://aphia.org/id/environment/brackish"
+      },
+      {
+        "@id": "https://aphia.org/id/environment/terrestrial"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/hasParent": [
+      {
+        "@id": "_:b1"
+      }
+    ]
+  },
+  {
+    "@id": "_:b1",
+    "@type": ["https://aphia.org/ns/taxon-name/Taxon", "http://www.w3.org/2008/05/skos-xl#Concept"],
+    "https://aphia.org/ns/taxon-name/hasAcceptedName": [
+      {
+        "@id": "https://aphia.org/id/taxname/1"
+      }
+    ]
+  },
+  {
+    "@id": "http://purl.org/dc/terms/BibliographicResource"
+  },
+  {
+    "@id": "http://www.w3.org/2004/02/skos/core#Concept"
+  },
+  {
+    "@id": "http://www.w3.org/2008/05/skos-xl#Concept"
+  },
+  {
+    "@id": "http://www.w3.org/2008/05/skos-xl#Label"
+  },
+  {
+    "@id": "https://aphia.org/id/environment/brackish"
+  },
+  {
+    "@id": "https://aphia.org/id/environment/fresh"
+  },
+  {
+    "@id": "https://aphia.org/id/environment/marine"
+  },
+  {
+    "@id": "https://aphia.org/id/environment/terrestrial"
+  },
+  {
+    "@id": "https://aphia.org/id/source/3",
+    "@type": [
+      "https://aphia.org/ns/top-level/Source",
+      "http://purl.org/dc/terms/BibliographicResource"
+    ],
+    "http://purl.org/dc/terms/title": [
+      {
+        "@value": "Five Kingdoms: an illustrated guide to the Phyla of life on earth. 3rd edition.",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://purl.org/dc/terms/bibliographicCitation": [
+      {
+        "@value": "Margulis, L.; Schwartz, K.V. (1998). Five Kingdoms: an illustrated guide to the Phyla of life on earth. 3rd edition. Freeman: New York, NY (USA). ISBN 0-7167-3027-8. xx, 520 pp.",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://purl.org/dc/terms/source": [
+      {
+        "@id": "https://marineinfo.org/id/publication/24358"
+      }
+    ],
+    "https://schema.org/datePublished": [
+      {
+        "@value": "1998",
+        "@type": "https://www.w3.org/2001/XMLSchema#gYear"
+      }
+    ]
+  },
+  {
+    "@id": "https://aphia.org/id/taxname/1",
+    "@type": [
+      "https://aphia.org/ns/taxon-name/TaxonName",
+      "http://www.w3.org/2008/05/skos-xl#Label"
+    ],
+    "http://www.w3.org/2000/01/rdf-schema#label": [
+      {
+        "@value": "Biota",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/aphiaID": [
+      {
+        "@value": "1",
+        "@type": "https://www.w3.org/2001/XMLSchema#integer"
+      }
+    ],
+    "http://rs.tdwg.org/dwc/terms/scientificNameID": [
+      {
+        "@value": "1",
+        "@type": "https://www.w3.org/2001/XMLSchema#integer"
+      },
+      {
+        "@value": "urn:lsid:marinespecies.org:taxname:1",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/scientificName": [
+      {
+        "@value": "Biota",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/fullScientificName": [
+      {
+        "@value": "Biota",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://www.w3.org/2008/05/skos-xl#literalForm": [
+      {
+        "@value": "Biota",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://rs.tdwg.org/dwc/terms/scientificName": [
+      {
+        "@value": "Biota",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://purl.org/dc/terms/bibliographicCitation": [
+      {
+        "@value": "WoRMS (2026). Biota. Accessed at: https://www.marinespecies.org/aphia.php?p=taxdetails&id=1 on 2026-12-28",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://purl.org/dc/terms/isPartOf": [
+      {
+        "@id": "https://marineinfo.org/id/dataset/632"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/161"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3160"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/540"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/546"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3107"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/67"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3124"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3201"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/1672"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/1667"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3114"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/5275"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/4201"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/2565"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3122"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/4176"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3123"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/536"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/3731"
+      },
+      {
+        "@id": "https://marineinfo.org/id/dataset/5816"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/hasStatus": [
+      {
+        "@id": "https://aphia.org/ns/taxonomic-status#accepted"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/isOfRank": [
+      {
+        "@id": "https://aphia.org/ns/rank#superdomain"
+      }
+    ],
+    "http://rs.tdwg.org/dwc/terms/taxonRank": [
+      {
+        "@id": "https://aphia.org/ns/rank#superdomain"
+      }
+    ],
+    "http://purl.org/dc/terms/source": [
+      {
+        "@id": "https://aphia.org/id/source/3"
+      }
+    ],
+    "http://www.w3.org/2000/01/rdf-schema#seeAlso": [
+      {
+        "@id": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=131567&lvl=0"
+      }
+    ],
+    "https://aphia.org/ns/taxon-name/denotes": [
+      {
+        "@id": "_:b0"
+      }
+    ]
+  },
+  {
+    "@id": "https://aphia.org/ns/rank#superdomain",
+    "@type": [
+      "http://www.w3.org/2004/02/skos/core#Concept",
+      "https://aphia.org/ns/taxon-name/Rank"
+    ],
+    "http://www.w3.org/2004/02/skos/core#prefLabel": [
+      {
+        "@value": "Superdomain",
+        "@language": "en"
+      }
+    ],
+    "http://www.w3.org/2000/01/rdf-schema#label": [
+      {
+        "@value": "Superdomain",
+        "@language": "en"
+      }
+    ]
+  },
+  {
+    "@id": "https://aphia.org/ns/taxon-name/Rank"
+  },
+  {
+    "@id": "https://aphia.org/ns/taxon-name/Status"
+  },
+  {
+    "@id": "https://aphia.org/ns/taxon-name/Taxon"
+  },
+  {
+    "@id": "https://aphia.org/ns/taxon-name/TaxonName"
+  },
+  {
+    "@id": "https://aphia.org/ns/taxonomic-status#accepted",
+    "@type": [
+      "http://www.w3.org/2004/02/skos/core#Concept",
+      "https://aphia.org/ns/taxon-name/Status"
+    ],
+    "http://www.w3.org/2004/02/skos/core#prefLabel": [
+      {
+        "@value": "accepted",
+        "@language": "en"
+      }
+    ],
+    "http://www.w3.org/2000/01/rdf-schema#label": [
+      {
+        "@value": "accepted",
+        "@language": "en"
+      }
+    ],
+    "http://www.w3.org/2004/02/skos/core#definition": [
+      {
+        "@value": "Valid name (ICZN) or name considered to be taxonomically correct (ICBN)",
+        "@type": "https://www.w3.org/2001/XMLSchema#string"
+      }
+    ],
+    "http://rs.tdwg.org/dwc/terms/taxonomicStatus": [
+      {
+        "@id": "https://rs.gbif.org/vocabulary/gbif/taxonomicStatus/accepted"
+      }
+    ],
+    "http://rs.tdwg.org/dwc/terms/nomenclaturalStatus": [
+      {
+        "@id": "https://rs.gbif.org/vocabulary/gbif/nomenclatural_status/valid"
+      }
+    ]
+  },
+  {
+    "@id": "https://aphia.org/ns/top-level/Source"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/161"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/1667"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/1672"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/2565"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3107"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3114"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3122"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3123"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3124"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3160"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3201"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/3731"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/4176"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/4201"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/5275"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/536"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/540"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/546"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/5816"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/632"
+  },
+  {
+    "@id": "https://marineinfo.org/id/dataset/67"
+  },
+  {
+    "@id": "https://marineinfo.org/id/publication/24358"
+  },
+  {
+    "@id": "https://rs.gbif.org/vocabulary/gbif/nomenclatural_status/valid"
+  },
+  {
+    "@id": "https://rs.gbif.org/vocabulary/gbif/taxonomicStatus/accepted"
+  },
+  {
+    "@id": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=131567&lvl=0"
+  }
+]

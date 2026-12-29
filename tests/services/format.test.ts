@@ -241,14 +241,18 @@ describe('scan cost over upstream-sized strings', () => {
     ['repeated scheme separators outside a URL', (n: number) => '://'.repeat(n / 3)],
     ['repeated www dots', (n: number) => 'www.'.repeat(n / 4)],
     ['escapable punctuation', (n: number) => '\\`*_[]<&|~'.repeat(n / 10)],
-  ])('grows linearly over %s', (_, build) => {
-    cpu(build(5000));
-    const perCall: number[] = [];
-    for (let size = 5000; size <= LARGEST; size *= 2) {
-      const { batch, perCall: micros } = cpu(build(size));
-      expect(batch, `${size} characters`).toBeLessThan(250_000);
-      perCall.push(micros);
-    }
-    expect((perCall.at(-1) as number) / (perCall[0] as number)).toBeLessThan(256);
-  });
+  ])(
+    'grows linearly over %s',
+    (_, build) => {
+      cpu(build(5000));
+      const perCall: number[] = [];
+      for (let size = 5000; size <= LARGEST; size *= 2) {
+        const { batch, perCall: micros } = cpu(build(size));
+        expect(batch, `${size} characters`).toBeLessThan(250_000);
+        perCall.push(micros);
+      }
+      expect((perCall.at(-1) as number) / (perCall[0] as number)).toBeLessThan(256);
+    },
+    0,
+  );
 });

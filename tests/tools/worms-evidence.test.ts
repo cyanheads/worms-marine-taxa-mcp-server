@@ -2,6 +2,7 @@
  * @fileoverview Evidence tools exercised through real services and network fixtures.
  * @module tests/tools/worms-evidence.test
  */
+import { readFileSync } from 'node:fs';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,6 +24,45 @@ import {
   setupWorms,
   withStatus,
 } from '../helpers/worms.js';
+
+function loadFixture<T>(name: string): T {
+  return JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8')) as T;
+}
+
+const distributions836033 = loadFixture<Record<string, unknown>[]>(
+  'worms-34-distributions-836033.json',
+);
+const distributions145721 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-145721.json',
+);
+const distributions107381 = loadFixture<Record<string, unknown>[]>(
+  'AphiaDistributionsByAphiaID_107381.json',
+);
+const distributions106401 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-106401.json',
+);
+const distributions140656 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-140656.json',
+);
+const distributions103732 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-103732.json',
+);
+const distributions126436 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-126436.json',
+);
+const distributions539093 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-539093.json',
+);
+const distributions605706 = loadFixture<Record<string, unknown>[]>(
+  'rest-distributions-605706.json',
+);
+const synonyms836033 = loadFixture<Record<string, unknown>[]>('rest-synonyms-836033.json');
+const full107381 = loadFixture<unknown[]>('full-107381.jsonld.json');
+const full103732 = loadFixture<unknown[]>('full-103732.jsonld.json');
+const full145721 = loadFixture<unknown[]>('full-145721.jsonld.json');
+const full140656 = loadFixture<unknown[]>('full-140656.jsonld.json');
+const full836033 = loadFixture<unknown[]>('full-836033.jsonld.json');
+const extId5195Plain = loadFixture<Record<string, unknown>>('worms-34-extid-5195-plain.json');
 
 const externalTypes = [
   'algaebase',
@@ -410,6 +450,539 @@ describe('distribution evidence', () => {
       });
     },
   );
+  it('trims surrounding whitespace on establishmentMeans, invasiveness, and occurrence while preserving echo and pagination', async () => {
+    const network = fakeFetch(
+      withStatus(record(836033, { status: 'accepted', valid_AphiaID: 836033 }), () =>
+        Response.json(distributions836033),
+      ),
+    );
+    const allAlien = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 836033,
+        establishmentMeans: 'Alien ',
+      }),
+    );
+    expectEvidence(allAlien);
+    expect(allAlien.structuredContent).toMatchObject({
+      unfilteredCount: 8,
+      filteredCount: 8,
+      echo: { establishmentMeans: 'Alien ' },
+    });
+
+    const conjunctive = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 836033,
+        establishmentMeans: ' Alien ',
+        invasiveness: '\tINVASIVE\n',
+        occurrence: '\u00A0Established ',
+        limit: 1,
+        resultOffset: 1,
+      }),
+    );
+    expectEvidence(conjunctive);
+    expect(conjunctive.structuredContent).toMatchObject({
+      unfilteredCount: 8,
+      filteredCount: 2,
+      returnedCount: 1,
+      totalCount: 2,
+      nextResultOffset: null,
+      distributions: [{ locality: 'South African Coast' }],
+      echo: {
+        establishmentMeans: ' Alien ',
+        invasiveness: '\tINVASIVE\n',
+        occurrence: '\u00A0Established ',
+      },
+    });
+    expect(network.calls).toHaveLength(4);
+  });
+  it('characterizes 145721 Alien/valid filtering and source order across paginated pages', async () => {
+    const network = fakeFetch(
+      withStatus(record(145721, { status: 'accepted', valid_AphiaID: 145721 }), () =>
+        Response.json(distributions145721),
+      ),
+    );
+    const page1 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        limit: 25,
+      }),
+    );
+    expectEvidence(page1);
+    expect(page1.structuredContent).toMatchObject({
+      unfilteredCount: 81,
+      filteredCount: 72,
+      returnedCount: 25,
+      totalCount: 72,
+      nextResultOffset: 25,
+      echo: { establishmentMeans: 'Alien', recordStatus: 'valid' },
+    });
+    const all = await collectLocal(
+      (resultOffset) =>
+        runToolContract(getDistributionsTool, {
+          aphiaId: 145721,
+          establishmentMeans: 'Alien',
+          recordStatus: 'valid',
+          resultOffset,
+          limit: 25,
+        }),
+      'distributions',
+    );
+    expect(all).toHaveLength(72);
+    expect(
+      (all as { locality?: string; occurrence?: string }[])
+        .filter((row) => row.occurrence === 'Recorded in error')
+        .map((row) => row.locality),
+    ).toEqual([
+      'French part of the Celtic Sea',
+      'Spanish part of the Bay of Biscay',
+      'Spanish part of the North Atlantic Ocean',
+      'Argentinean part of the South Atlantic Ocean',
+    ]);
+    expect(network.calls).toHaveLength(8);
+  });
+  it('flags non-presence occurrence records by canonical count across all matching rows before pagination', async () => {
+    fakeFetch(
+      withStatus(record(145721, { status: 'accepted', valid_AphiaID: 145721 }), () =>
+        Response.json(distributions145721),
+      ),
+    );
+    const page1 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        limit: 25,
+      }),
+    );
+    expectEvidence(page1);
+    expect(page1.structuredContent).toMatchObject({
+      unfilteredCount: 81,
+      filteredCount: 72,
+      returnedCount: 25,
+      nextResultOffset: 25,
+      notice: expect.stringContaining('4 Recorded in error'),
+    });
+    const page3 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        resultOffset: 50,
+        limit: 25,
+      }),
+    );
+    expectEvidence(page3);
+    expect(page3.structuredContent).toMatchObject({
+      returnedCount: 22,
+      nextResultOffset: null,
+      notice: expect.stringContaining('4 Recorded in error'),
+    });
+    const errorOnly = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        occurrence: 'Recorded in error',
+      }),
+    );
+    expectEvidence(errorOnly);
+    expect(errorOnly.structuredContent).toMatchObject({
+      unfilteredCount: 81,
+      filteredCount: 4,
+      returnedCount: 4,
+      notice: expect.stringContaining('4 Recorded in error'),
+    });
+    // Filtering out all non-presence rows omits the non-presence notice.
+    const reportedOnly = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        occurrence: 'Reported',
+      }),
+    );
+    expectEvidence(reportedOnly);
+    expect(reportedOnly.structuredContent).not.toHaveProperty('notice');
+  });
+  it('composes non-presence counts after status notices and before past-end/clamp notices without interpolating upstream casing', async () => {
+    fakeFetch(
+      withStatus(record(100, { status: 'unaccepted', valid_AphiaID: 200 }), () =>
+        Response.json([
+          { locality: 'A', occurrence: 'RECORDED IN ERROR' },
+          { locality: 'B', occurrence: 'extirpated' },
+          { locality: 'C', occurrence: 'ERADICATED' },
+          { locality: 'D', occurrence: 'absent' },
+          { locality: 'E', occurrence: 'recorded in error' },
+        ]),
+      ),
+    );
+    const result = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 100, resultOffset: 99, limit: 1500 }),
+    );
+    expectEvidence(result);
+    const notice = (result.structuredContent as { notice?: string }).notice ?? '';
+    const statusIdx = notice.indexOf('AphiaID 100 is not the accepted name');
+    const nonPresenceIdx = notice.indexOf(
+      '1 Absent, 1 Eradicated, 1 Extirpated, 2 Recorded in error',
+    );
+    const pastEndIdx = notice.indexOf('resultOffset is past the end');
+    const clampIdx = notice.indexOf('clamped to 1000');
+    expect(statusIdx).toBeGreaterThanOrEqual(0);
+    expect(nonPresenceIdx).toBeGreaterThan(statusIdx);
+    expect(pastEndIdx).toBeGreaterThan(nonPresenceIdx);
+    expect(clampIdx).toBeGreaterThan(pastEndIdx);
+    expect(notice).not.toContain('RECORDED IN ERROR');
+    expect(notice).not.toContain('ERADICATED');
+  });
+  it('filters by place across live fixtures with whole-word, diacritic, whitespace, punctuation, and metacharacter handling', async () => {
+    // 107381 (Carcinus maenas): 7 South Africa rows (incl. Table Bay & Saldanha Bay via higherGeography),
+    // 0 for India, 2 for Indian Ocean, 2 for Dutch double-space, typographic apostrophe & dash, parens.
+    const network107 = fakeFetch(
+      withStatus(record(107381, { status: 'accepted', valid_AphiaID: 107381 }), () =>
+        Response.json(distributions107381),
+      ),
+    );
+    const southAfrica = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, place: '  south africa  ' }),
+    );
+    expectEvidence(southAfrica);
+    expect(network107.calls).toHaveLength(2);
+    expect(southAfrica.structuredContent).toMatchObject({
+      unfilteredCount: 180,
+      filteredCount: 7,
+      returnedCount: 7,
+      echo: { place: 'south africa' },
+    });
+    expect(
+      (
+        southAfrica.structuredContent as { distributions: { locality?: string }[] }
+      ).distributions.map((row) => row.locality),
+    ).toEqual([
+      'Table Bay',
+      'Saldanha Bay',
+      'Saldanha Bay',
+      'West Coast of South Africa',
+      'South Africa (country)',
+      'South Africa (country)',
+      'Table Bay',
+    ]);
+    expect(southAfrica.structuredContent).not.toHaveProperty('notice');
+
+    const india = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, place: 'India' }),
+    );
+    expectEvidence(india);
+    expect(india.structuredContent).toMatchObject({
+      unfilteredCount: 180,
+      filteredCount: 0,
+      distributions: [],
+      echo: { place: 'India' },
+    });
+    const indiaNotice = (india.structuredContent as { notice?: string }).notice ?? '';
+    expect(indiaNotice).toContain('MarineRegions');
+    expect(indiaNotice).toContain('Türkiye');
+    expect(indiaNotice).not.toContain('distribution_terms');
+
+    const indianOcean = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, place: 'Indian Ocean' }),
+    );
+    expectEvidence(indianOcean);
+    expect(indianOcean.structuredContent).toMatchObject({ filteredCount: 2 });
+
+    const dutch = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'Dutch Exclusive Economic Zone',
+      }),
+    );
+    expectEvidence(dutch);
+    expect(dutch.structuredContent).toMatchObject({ filteredCount: 2 });
+
+    const apostrophe = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'St. George\u2019s Channel',
+      }),
+    );
+    expectEvidence(apostrophe);
+    expect(apostrophe.structuredContent).toMatchObject({ filteredCount: 1 });
+
+    const enDash = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, place: 'Bray\u2013Dunes' }),
+    );
+    expectEvidence(enDash);
+    expect(enDash.structuredContent).toMatchObject({ filteredCount: 1 });
+
+    const parens = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'South Africa (country)',
+      }),
+    );
+    expectEvidence(parens);
+    expect(parens.structuredContent).toMatchObject({ filteredCount: 2 });
+
+    // Place matched 7 rows, but establishmentMeans: Native eliminates all 7 -> NO place-miss notice!
+    const saNative = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'South Africa',
+        establishmentMeans: 'Native',
+      }),
+    );
+    expectEvidence(saNative);
+    expect(saNative.structuredContent).toMatchObject({
+      unfilteredCount: 180,
+      filteredCount: 0,
+      distributions: [],
+    });
+    const saNativeNotice = (saNative.structuredContent as { notice?: string }).notice ?? '';
+    expect(saNativeNotice).toContain('distribution_terms');
+    expect(saNativeNotice).not.toContain('MarineRegions');
+
+    // 106401 (Mnemiopsis leidyi): Oman != Romanian, Turkiye & Türkiye match Türkiye, Turkey misses with notice.
+    fakeFetch(
+      withStatus(record(106401, { status: 'accepted', valid_AphiaID: 106401 }), () =>
+        Response.json(distributions106401),
+      ),
+    );
+    const oman = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 106401, place: 'Oman' }),
+    );
+    expectEvidence(oman);
+    expect(oman.structuredContent).toMatchObject({
+      unfilteredCount: 71,
+      filteredCount: 0,
+      notice: expect.stringContaining('MarineRegions'),
+    });
+    for (const query of ['Turkiye', 'Türkiye']) {
+      const hit = await settle(
+        runToolContract(getDistributionsTool, { aphiaId: 106401, place: query }),
+      );
+      expectEvidence(hit);
+      expect(hit.structuredContent).toMatchObject({
+        filteredCount: 1,
+        distributions: [
+          { locality: 'Turkish Exclusive Economic Zone', higherGeography: 'Türkiye' },
+        ],
+      });
+    }
+    const turkey = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 106401, place: 'Turkey' }),
+    );
+    expectEvidence(turkey);
+    expect(turkey.structuredContent).toMatchObject({
+      filteredCount: 0,
+      notice: expect.stringContaining('Türkiye'),
+    });
+
+    // 140656 (Crassostrea gigas): Gulf of Gabes -> Gulf of Gabès, Spain en-dash + accent.
+    fakeFetch(
+      withStatus(record(140656, { status: 'accepted', valid_AphiaID: 140656 }), () =>
+        Response.json(distributions140656),
+      ),
+    );
+    const gabes = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 140656, place: 'Gulf of Gabes' }),
+    );
+    expectEvidence(gabes);
+    expect(gabes.structuredContent).toMatchObject({
+      filteredCount: 1,
+      distributions: [{ locality: 'Gulf of Gabès' }],
+    });
+    const spainDash = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 140656, place: 'Spain \u2013 Demarcación' }),
+    );
+    expectEvidence(spainDash);
+    expect(
+      (spainDash.structuredContent as { filteredCount: number }).filteredCount,
+    ).toBeGreaterThanOrEqual(2);
+
+    // 126436 (Gadus morhua): OSPAR parentheses metacharacters.
+    fakeFetch(
+      withStatus(record(126436, { status: 'accepted', valid_AphiaID: 126436 }), () =>
+        Response.json(distributions126436),
+      ),
+    );
+    const ospar = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 126436,
+        place: 'OSPAR Region II (Greater North Sea)',
+      }),
+    );
+    expectEvidence(ospar);
+    expect(ospar.structuredContent).toMatchObject({
+      filteredCount: 1,
+      distributions: [{ locality: 'OSPAR Region II (Greater North Sea)' }],
+    });
+
+    // 103732 (Ciona intestinalis): Origin uncertain in valueCounts & filter.
+    fakeFetch(
+      withStatus(record(103732, { status: 'accepted', valid_AphiaID: 103732 }), () =>
+        Response.json(distributions103732),
+      ),
+    );
+    const uncertainOrigin = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 103732,
+        establishmentMeans: 'Origin uncertain',
+      }),
+    );
+    expectEvidence(uncertainOrigin);
+    expect(uncertainOrigin.structuredContent).toMatchObject({
+      unfilteredCount: 80,
+      filteredCount: 1,
+      distributions: [
+        { locality: 'Spanish part of the Balearic Sea', establishmentMeans: 'Origin uncertain' },
+      ],
+    });
+  });
+  it('computes deterministic pre-filter valueCounts across filtered, paginated, and sparse sets', async () => {
+    fakeFetch(
+      withStatus(record(140656, { status: 'accepted', valid_AphiaID: 140656 }), () =>
+        Response.json(distributions140656),
+      ),
+    );
+    const expectedEst = [
+      { value: 'Alien', count: 93 },
+      { value: null, count: 9 },
+      { value: 'Native', count: 1 },
+      { value: 'Native - Non-endemic', count: 1 },
+    ];
+    const unfiltered = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 140656, limit: 10 }),
+    );
+    expectEvidence(unfiltered);
+    const vc = (
+      unfiltered.structuredContent as {
+        valueCounts: Record<string, { value: string | null; count: number }[]>;
+      }
+    ).valueCounts;
+    expect(vc.establishmentMeans).toEqual(expectedEst);
+    for (const entries of Object.values(vc)) {
+      expect(entries.reduce((sum, entry) => sum + entry.count, 0)).toBe(104);
+    }
+
+    // Identical valueCounts across filtered call and later paginated page.
+    const filtered = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 140656,
+        establishmentMeans: 'Native',
+      }),
+    );
+    expectEvidence(filtered);
+    expect(filtered.structuredContent).toMatchObject({
+      unfilteredCount: 104,
+      filteredCount: 1,
+      valueCounts: vc,
+    });
+    const page2 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 140656,
+        resultOffset: 10,
+        limit: 10,
+      }),
+    );
+    expectEvidence(page2);
+    expect(page2.structuredContent).toMatchObject({ valueCounts: vc });
+  });
+  it.each(['checked', 'trusted', 'unreviewed'] as const)(
+    'normalizes controlled qualityStatus %s, echoes lowercase, and combines conjunctively with place and trimmed filters',
+    async (qualityStatus) => {
+      fakeFetch(
+        withStatus(record(107381, { status: 'accepted', valid_AphiaID: 107381 }), () =>
+          Response.json(distributions107381),
+        ),
+      );
+      const result = await settle(
+        runToolContract(getDistributionsTool, {
+          aphiaId: 107381,
+          qualityStatus: ` \t${qualityStatus.toUpperCase()}\n`,
+          place: 'South Africa',
+          establishmentMeans: ' Alien ',
+        }),
+      );
+      expectEvidence(result);
+      expect(result.structuredContent).toMatchObject({
+        unfilteredCount: 180,
+        filteredCount: qualityStatus === 'checked' ? 4 : 0,
+        echo: {
+          qualityStatus,
+          place: 'South Africa',
+          establishmentMeans: ' Alien ',
+        },
+      });
+    },
+  );
+  it('omits distribution_terms pointer when qualityStatus alone filters to zero rows', async () => {
+    fakeFetch(
+      withStatus(statusForOne, () =>
+        Response.json([{ locality: 'North Sea', qualityStatus: 'unreviewed' }]),
+      ),
+    );
+    const result = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 1, qualityStatus: 'trusted' }),
+    );
+    expectEvidence(result);
+    expect(result.structuredContent).toMatchObject({
+      unfilteredCount: 1,
+      filteredCount: 0,
+      echo: { qualityStatus: 'trusted' },
+      notice: 'Call worms_get_distributions without filters to inspect recorded distributions.',
+    });
+  });
+  it('omits blank place/qualityStatus and rejects punctuation-only place, oversized place, and invalid qualityStatus before fetching', async () => {
+    fakeFetch(
+      withStatus(statusForOne, () =>
+        Response.json([{ locality: 'North Sea', qualityStatus: 'trusted' }]),
+      ),
+    );
+    const blanks = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 1, place: '   ', qualityStatus: ' \t ' }),
+    );
+    expectEvidence(blanks);
+    expect(blanks.structuredContent).toMatchObject({
+      unfilteredCount: 1,
+      filteredCount: 1,
+      echo: {},
+    });
+
+    offline();
+    for (const badPlace of ['---', '()', '...', ' - / ', '\u0301', 'a'.repeat(513)]) {
+      const rejected = await settle(
+        runToolContract(getDistributionsTool, { aphiaId: 1, place: badPlace }),
+      );
+      expect(rejected.isError).toBe(true);
+      expect(rejected.structuredContent).toMatchObject({
+        error: { code: JsonRpcErrorCode.InvalidParams },
+      });
+    }
+    for (const badQuality of ['invalid', 1, false]) {
+      const rejected = await settle(
+        runToolContract(getDistributionsTool, { aphiaId: 1, qualityStatus: badQuality }),
+      );
+      expect(rejected.isError).toBe(true);
+      expect(rejected.structuredContent).toMatchObject({
+        error: { code: JsonRpcErrorCode.InvalidParams },
+      });
+      for (const code of ['checked', 'trusted', 'unreviewed']) {
+        expect(contentText(rejected)).toContain(code);
+      }
+    }
+  });
+  it('advertises plain JSON-serializable enrichment.echo schema without preprocess wrappers', () => {
+    const echo = getDistributionsTool.enrichment?.echo;
+    expect(echo).toBeDefined();
+    expect(
+      echo?.safeParse({ recordStatus: 'valid', qualityStatus: 'trusted', place: 'North Sea' })
+        .success,
+    ).toBe(true);
+    // Plain output schema does not trim/coerce inputs like input filtersSchema does.
+    expect(echo?.safeParse({ recordStatus: ' VALID ' }).success).toBe(false);
+    expect(echo?.safeParse({ qualityStatus: ' TRUSTED ' }).success).toBe(false);
+  });
 });
 
 describe('trait evidence', () => {
@@ -525,6 +1098,115 @@ describe('trait evidence', () => {
         includeInherited ? 'inheritance enabled' : 'includeInherited: true',
       ),
     });
+  });
+  it('characterizes sourceless inline references and request counts on worms_get_traits', async () => {
+    const network = fakeFetch(
+      withStatus(statusForOne, () =>
+        Response.json([
+          {
+            measurementType: 'Body size',
+            measurementValue: '25',
+            source_id: null,
+            reference: '',
+          },
+          {
+            measurementType: 'Habitat',
+            measurementValue: 'marine',
+            reference: 'Inline without sourceId',
+          },
+        ]),
+      ),
+    );
+    const result = await settle(runToolContract(getTraitsTool, { aphiaId: 1 }));
+    expectEvidence(result);
+    expect(network.calls).toHaveLength(2);
+    expect(result.structuredContent).toMatchObject({
+      traits: [
+        {
+          nodeIndex: 0,
+          measurementType: 'Body size',
+          measurementValue: '25',
+          sourceId: null,
+          reference: '',
+        },
+        {
+          nodeIndex: 1,
+          measurementType: 'Habitat',
+          measurementValue: 'marine',
+          reference: 'Inline without sourceId',
+        },
+      ],
+    });
+  });
+  it('lifts consistent non-empty citations once per page into references[] while preserving inline fallbacks', async () => {
+    const network = fakeFetch(
+      withStatus(statusForOne, () =>
+        Response.json([
+          {
+            measurementType: 'Body size',
+            measurementValue: '25',
+            source_id: 703,
+            reference: 'Ingle, R.W. (1996).',
+            children: [
+              {
+                measurementType: 'Unit',
+                measurementValue: 'mm',
+                source_id: 703,
+                reference: 'Ingle, R.W. (1996).',
+              },
+              {
+                measurementType: 'StringSource',
+                source_id: '002',
+                reference: 'String source ref',
+              },
+              {
+                measurementType: 'NumericSource',
+                source_id: 2,
+                reference: 'Numeric source ref',
+              },
+            ],
+          },
+          {
+            measurementType: 'Conflict',
+            source_id: 99,
+            reference: 'Version A',
+            children: [
+              {
+                measurementType: 'ConflictChild',
+                source_id: 99,
+                reference: 'Version B',
+              },
+            ],
+          },
+          {
+            measurementType: 'NullSource',
+            source_id: null,
+            reference: '',
+          },
+        ]),
+      ),
+    );
+    const result = await settle(runToolContract(getTraitsTool, { aphiaId: 1 }));
+    expectEvidence(result);
+    expect(network.calls).toHaveLength(2);
+    const data = result.structuredContent as {
+      references: { sourceId: number | string; reference: string }[];
+      traits: Record<string, unknown>[];
+    };
+    expect(data.references).toStrictEqual([
+      { sourceId: 703, reference: 'Ingle, R.W. (1996).' },
+      { sourceId: '002', reference: 'String source ref' },
+      { sourceId: 2, reference: 'Numeric source ref' },
+    ]);
+    expect(data.traits[0]).not.toHaveProperty('reference');
+    expect(data.traits[1]).not.toHaveProperty('reference');
+    expect(data.traits[2]).not.toHaveProperty('reference');
+    expect(data.traits[2]?.sourceId).toBe('002');
+    expect(data.traits[3]).not.toHaveProperty('reference');
+    expect(data.traits[3]?.sourceId).toBe(2);
+    expect(data.traits[4]).toMatchObject({ sourceId: 99, reference: 'Version A' });
+    expect(data.traits[5]).toMatchObject({ sourceId: 99, reference: 'Version B' });
+    expect(data.traits[6]).toMatchObject({ sourceId: null, reference: '' });
   });
 });
 
@@ -667,8 +1349,8 @@ describe('trait measurementType filter', () => {
       ]);
     },
   );
-  it.each([' Body size', 'Body size ', 'null'])(
-    'matches nothing for untrimmed or absent type %j and says how to recover',
+  it.each([' Body ', 'null'])(
+    'matches nothing for unmatched or absent type %j and says how to recover',
     async (measurementType) => {
       fakeFetch(
         withStatus(statusForOne, () => Response.json([chain('Body size', 'Unit'), attr(null), {}])),
@@ -759,6 +1441,28 @@ describe('trait measurementType filter', () => {
       error: { code: JsonRpcErrorCode.InvalidParams },
     });
   });
+  it.each([' Body size', 'Body size ', ' Body size ', '\tBODY SIZE\u00A0'])(
+    'trims surrounding whitespace on measurementType %j while preserving submitted text in echo and pagination',
+    async (measurementType) => {
+      const network = fakeFetch(
+        withStatus(record(126436, { status: 'accepted', valid_AphiaID: 126436 }), () =>
+          Response.json(gadusMorhua),
+        ),
+      );
+      const result = await settle(
+        traits({ aphiaId: 126436, measurementType, limit: 5, resultOffset: 5 }),
+      );
+      expectParity(result);
+      expect(network.calls).toHaveLength(2);
+      expect(result.structuredContent).toMatchObject({
+        unfilteredCount: 73,
+        totalCount: 14,
+        returnedCount: 5,
+        nextResultOffset: 10,
+        echo: { includeInherited: true, measurementType },
+      });
+    },
+  );
 });
 
 describe('submitted taxon existence', () => {
@@ -767,13 +1471,24 @@ describe('submitted taxon existence', () => {
       tool: getTraitsTool,
       input: { includeInherited: false, measurementType: 'Body size' },
       echo: { includeInherited: false, measurementType: 'Body size' },
-      empty: { traits: [], unfilteredCount: 0 },
+      empty: { references: [], traits: [], unfilteredCount: 0 },
     },
     {
       tool: getDistributionsTool,
-      input: { recordStatus: ' VALID ' },
-      echo: { recordStatus: 'valid' },
-      empty: { distributions: [], unfilteredCount: 0, filteredCount: 0 },
+      input: { recordStatus: ' VALID ', place: 'South Africa', qualityStatus: ' TRUSTED ' },
+      echo: { recordStatus: 'valid', place: 'South Africa', qualityStatus: 'trusted' },
+      empty: {
+        distributions: [],
+        unfilteredCount: 0,
+        filteredCount: 0,
+        valueCounts: {
+          recordStatus: [],
+          qualityStatus: [],
+          establishmentMeans: [],
+          invasiveness: [],
+          occurrence: [],
+        },
+      },
     },
     {
       tool: getDistributionsTool,
@@ -783,6 +1498,13 @@ describe('submitted taxon existence', () => {
         distributions: [],
         unfilteredCount: 0,
         filteredCount: 0,
+        valueCounts: {
+          recordStatus: [],
+          qualityStatus: [],
+          establishmentMeans: [],
+          invasiveness: [],
+          occurrence: [],
+        },
         synonymUnion: {
           acceptedAphiaId: null,
           synonymOffset: 0,
@@ -1049,19 +1771,19 @@ describe('external crosswalk evidence', () => {
     'encodes opaque reverse IDs without additional lookups; found=%s',
     async (found) => {
       const network = fakeFetch((url) => {
-        expect(url.pathname).toBe('/rest/AphiaRecordByExternalID/0001%2Fa%20b');
+        expect(url.pathname).toBe('/rest/AphiaRecordByExternalID/0001%3Aa%20b');
         expect(url.searchParams.toString()).toBe('type=lsid');
         return found
           ? Response.json(record(1, { scientificname: null, citation: 'A\r\nB' }))
           : new Response(null, { status: 204 });
       });
       const result = await settle(
-        runToolContract(crosswalkIdTool, { externalId: '0001/a b', type: 'lsid' }),
+        runToolContract(crosswalkIdTool, { externalId: '0001:a b', type: 'lsid' }),
       );
       expectParity(result);
       expect(result.structuredContent).toMatchObject({
         direction: 'reverse',
-        externalId: '0001/a b',
+        externalId: '0001:a b',
         found,
         aphiaId: found ? 1 : null,
         ids: {},
@@ -1135,6 +1857,51 @@ describe('external crosswalk evidence', () => {
       expect(network.calls).toHaveLength(requestCount);
     },
   );
+  it.each([
+    [' 5195 ', '5195', 'fishbase'],
+    ['\t5195\u00A0', '5195', 'fishbase'],
+    [
+      ' urn:lsid:marinespecies.org:taxname:107381 ',
+      'urn:lsid:marinespecies.org:taxname:107381',
+      'lsid',
+    ],
+  ] as const)(
+    'trims edge whitespace on reverse externalId %j before fetch while preserving submitted text in output and echo',
+    async (externalId, expectedOutbound, type) => {
+      const network = fakeFetch((url) => {
+        expect(url.pathname).toBe(
+          `/rest/AphiaRecordByExternalID/${encodeURIComponent(expectedOutbound)}`,
+        );
+        expect(url.searchParams.get('type')).toBe(type);
+        return Response.json(extId5195Plain);
+      });
+      const result = await settle(runToolContract(crosswalkIdTool, { externalId, type }));
+      expectParity(result);
+      expect(network.calls).toHaveLength(1);
+      expect(result.structuredContent).toMatchObject({
+        direction: 'reverse',
+        externalId,
+        type,
+        found: true,
+        aphiaId: 159559,
+        record: { scientificname: 'Pterois volitans' },
+        echo: { type, externalId },
+      });
+    },
+  );
+  it.each(['519_', ' 519_ ', '519%', '51/95', '519\\5', ' . ', ' .. '])(
+    'rejects wildcard, slash, or trimmed dot-only externalId %j before fetch',
+    async (externalId) => {
+      offline();
+      const result = await settle(
+        runToolContract(crosswalkIdTool, { externalId, type: 'fishbase' }),
+      );
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toMatchObject({
+        error: { data: { reason: 'invalid_selector' } },
+      });
+    },
+  );
 });
 
 describe('default-mode characterization', () => {
@@ -1155,12 +1922,66 @@ describe('default-mode characterization', () => {
       totalCount: 3,
       echo: {},
     });
-    for (const key of ['synonymUnion', 'statusError', 'notice'])
+    for (const key of ['synonymUnion', 'statusError', 'sourcesError', 'notice'])
       expect(data).not.toHaveProperty(key);
     expect(paths(network.calls)).toEqual([
       '/rest/AphiaRecordByAphiaID/7',
       '/rest/AphiaDistributionsByAphiaID/7',
     ]);
+  });
+  it('characterizes omitted includeSources: 2 requests default and 13 max union with no source-attribution fields', async () => {
+    const defNetwork = fakeFetch(
+      withStatus(record(107381, { status: 'accepted', valid_AphiaID: 107381 }), () =>
+        Response.json(distributions107381),
+      ),
+    );
+    const defResult = await settle(runToolContract(getDistributionsTool, { aphiaId: 107381 }));
+    expectParity(defResult);
+    expect(paths(defNetwork.calls)).toEqual([
+      '/rest/AphiaRecordByAphiaID/107381',
+      '/rest/AphiaDistributionsByAphiaID/107381',
+    ]);
+    const defData = defResult.structuredContent as {
+      echo: Record<string, unknown>;
+      distributions: Record<string, unknown>[];
+    };
+    expect(defData.echo).toStrictEqual({});
+    expect(defData).not.toHaveProperty('sourcesError');
+    for (const row of defData.distributions) {
+      expect(row).not.toHaveProperty('distributionId');
+      expect(row).not.toHaveProperty('sourceId');
+      expect(row).not.toHaveProperty('sourceUrl');
+    }
+
+    const synIds = Array.from({ length: 12 }, (_, i) => 6000 + i);
+    const unionNetwork = fakeFetch((url) => {
+      if (url.pathname === '/rest/AphiaRecordByAphiaID/836033')
+        return Response.json(record(836033, { status: 'accepted', valid_AphiaID: 836033 }));
+      if (url.pathname === '/rest/AphiaSynonymsByAphiaID/836033')
+        return Response.json(synIds.map((id) => record(id)));
+      if (url.pathname === '/rest/AphiaDistributionsByAphiaID/836033')
+        return Response.json(distributions836033);
+      return new Response(null, { status: 204 });
+    });
+    const unionResult = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 836033, includeSynonyms: true }),
+    );
+    expectParity(unionResult);
+    expect(unionNetwork.calls).toHaveLength(13);
+    expect(paths(unionNetwork.calls).some((p) => p.includes('AphiaRecordFullByAphiaID'))).toBe(
+      false,
+    );
+    const unionData = unionResult.structuredContent as {
+      echo: Record<string, unknown>;
+      distributions: Record<string, unknown>[];
+    };
+    expect(unionData.echo).toStrictEqual({});
+    expect(unionData).not.toHaveProperty('sourcesError');
+    for (const row of unionData.distributions) {
+      expect(row).not.toHaveProperty('distributionId');
+      expect(row).not.toHaveProperty('sourceId');
+      expect(row).not.toHaveProperty('sourceUrl');
+    }
   });
   it('returns the complete trait tree with only includeInherited echoed', async () => {
     const network = fakeFetch(
@@ -1224,13 +2045,15 @@ type Upstream = {
   synonyms?: Record<number, Record<string, unknown>[]>;
   /** Distribution rows by AphiaID; absent or empty IDs answer 204. */
   distributions?: Record<number, Record<string, unknown>[]>;
+  /** Full JSON-LD records by AphiaID; absent IDs answer HTTP 404 (matching live WoRMS). */
+  fullRecords?: Record<number, unknown[]>;
   attributes?: Record<number, Record<string, unknown>[]>;
   classification?: Record<number, Record<string, unknown>>;
   /** Per-path override, consulted before the tables above. */
   override?: (url: URL, init: RequestInit | undefined) => Response | Promise<Response> | undefined;
 };
 const endpointPath =
-  /^\/rest\/(AphiaRecordByAphiaID|AphiaSynonymsByAphiaID|AphiaDistributionsByAphiaID|AphiaAttributesByAphiaID|AphiaClassificationByAphiaID)\/(\d+)$/;
+  /^\/rest\/(AphiaRecordByAphiaID|AphiaRecordFullByAphiaID|AphiaSynonymsByAphiaID|AphiaDistributionsByAphiaID|AphiaAttributesByAphiaID|AphiaClassificationByAphiaID)\/(\d+)$/;
 /** Route every evidence endpoint by exact path; an unrouted endpoint fails the test. */
 function upstream(data: Upstream) {
   return fakeFetch((url, init) => {
@@ -1239,6 +2062,10 @@ function upstream(data: Upstream) {
     const [, endpoint, rawId] = endpointPath.exec(url.pathname) ?? [];
     expect(endpoint, url.pathname).toBeDefined();
     const id = Number(rawId);
+    if (endpoint === 'AphiaRecordFullByAphiaID') {
+      const full = data.fullRecords?.[id];
+      return full === undefined ? new Response(null, { status: 404 }) : Response.json(full);
+    }
     const offset = Number(url.searchParams.get('offset'));
     const body =
       endpoint === 'AphiaRecordByAphiaID'
@@ -2048,4 +2875,784 @@ describe('distribution synonym union', () => {
       expect(network.calls).toHaveLength(0);
     },
   );
+  it('scopes valueCounts, place/qualityStatus filtering, and non-presence notices to the current synonym window', async () => {
+    const synonyms = Array.from({ length: 12 }, (_, i) => record(5000 + i));
+    upstream({
+      records: { 1: record(1, { status: 'accepted', valid_AphiaID: 1 }) },
+      synonyms: { 1: synonyms },
+      distributions: {
+        1: [
+          {
+            locality: 'Table Bay',
+            higherGeography: 'South Africa',
+            recordStatus: 'valid',
+            qualityStatus: 'trusted',
+            establishmentMeans: 'Alien',
+            occurrence: 'Recorded in error',
+          },
+        ],
+        5000: [
+          {
+            locality: 'North Sea',
+            recordStatus: 'valid',
+            qualityStatus: 'checked',
+            establishmentMeans: 'Native',
+            occurrence: 'Established',
+          },
+        ],
+        5010: [
+          {
+            locality: 'Saldanha Bay',
+            higherGeography: 'South Africa',
+            recordStatus: 'valid',
+            qualityStatus: 'unreviewed',
+            establishmentMeans: 'Alien',
+            occurrence: 'Reported',
+          },
+        ],
+      },
+    });
+    const window0 = await union({ aphiaId: 1, place: 'South Africa', synonymOffset: 0 });
+    expectParity(window0);
+    expect(window0.structuredContent).toMatchObject({
+      unfilteredCount: 2,
+      filteredCount: 1,
+      distributions: [{ sourceAphiaId: 1, locality: 'Table Bay' }],
+      valueCounts: {
+        recordStatus: [{ value: 'valid', count: 2 }],
+        qualityStatus: [
+          { value: 'checked', count: 1 },
+          { value: 'trusted', count: 1 },
+        ],
+        establishmentMeans: [
+          { value: 'Alien', count: 1 },
+          { value: 'Native', count: 1 },
+        ],
+        invasiveness: [{ value: null, count: 2 }],
+        occurrence: [
+          { value: 'Established', count: 1 },
+          { value: 'Recorded in error', count: 1 },
+        ],
+      },
+      notice: expect.stringContaining('1 Recorded in error'),
+      synonymUnion: { nextSynonymOffset: 10 },
+    });
+
+    const window1 = await union({
+      aphiaId: 1,
+      place: 'South Africa',
+      qualityStatus: 'unreviewed',
+      synonymOffset: 10,
+    });
+    expectParity(window1);
+    expect(window1.structuredContent).toMatchObject({
+      unfilteredCount: 1,
+      filteredCount: 1,
+      distributions: [{ sourceAphiaId: 5010, locality: 'Saldanha Bay' }],
+      valueCounts: {
+        recordStatus: [{ value: 'valid', count: 1 }],
+        qualityStatus: [{ value: 'unreviewed', count: 1 }],
+        establishmentMeans: [{ value: 'Alien', count: 1 }],
+        invasiveness: [{ value: null, count: 1 }],
+        occurrence: [{ value: 'Reported', count: 1 }],
+      },
+      synonymUnion: { nextSynonymOffset: null },
+    });
+    expect(window1.structuredContent).not.toHaveProperty('notice');
+  });
+});
+
+describe('distribution record IDs and sources (#38)', () => {
+  it('skips AphiaRecordFullByAphiaID when includeSources is false, found is false, or rows are empty', async () => {
+    const offNet = upstream({
+      records: { 107381: record(107381, { status: 'accepted', valid_AphiaID: 107381 }) },
+      distributions: { 107381: distributions107381 },
+      fullRecords: { 107381: full107381 },
+    });
+    const off = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, includeSources: false }),
+    );
+    expectEvidence(off);
+    expect(offNet.calls.map((u) => u.pathname)).toEqual([
+      '/rest/AphiaRecordByAphiaID/107381',
+      '/rest/AphiaDistributionsByAphiaID/107381',
+    ]);
+    expect(off.structuredContent).toMatchObject({ echo: {} });
+    expect(off.structuredContent).not.toHaveProperty('sourcesError');
+
+    // Nonexistent taxon (found === false): 1 request, avoids HTTP 404 on AphiaRecordFullByAphiaID.
+    const missNet = upstream({});
+    const miss = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 999999999, includeSources: true }),
+    );
+    expectEvidence(miss);
+    expect(missNet.calls.map((u) => u.pathname)).toEqual(['/rest/AphiaRecordByAphiaID/999999999']);
+    expect(miss.structuredContent).toMatchObject({ found: false, distributions: [] });
+    expect(miss.structuredContent).not.toHaveProperty('sourcesError');
+
+    // Present taxon with 0 distributions (204): 2 requests, skips AphiaRecordFullByAphiaID.
+    const emptyNet = upstream({
+      records: { 1: record(1, { status: 'accepted', valid_AphiaID: 1 }) },
+    });
+    const empty = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 1, includeSources: true }),
+    );
+    expectEvidence(empty);
+    expect(emptyNet.calls.map((u) => u.pathname)).toEqual([
+      '/rest/AphiaRecordByAphiaID/1',
+      '/rest/AphiaDistributionsByAphiaID/1',
+    ]);
+    expect(empty.structuredContent).toMatchObject({ found: true, distributions: [] });
+    expect(empty.structuredContent).not.toHaveProperty('sourcesError');
+  });
+
+  it('attributes 107381 (173 attributed incl. 815795, 7 collisions, 2 zero-source), renders CommonMark autolinks, and filters collision notices', async () => {
+    const network = upstream({
+      records: { 107381: record(107381, { status: 'accepted', valid_AphiaID: 107381 }) },
+      distributions: { 107381: distributions107381 },
+      fullRecords: { 107381: full107381 },
+    });
+    const all = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 107381, includeSources: true, limit: 200 }),
+    );
+    expectEvidence(all);
+    expect(network.calls.map((u) => u.pathname)).toEqual([
+      '/rest/AphiaRecordByAphiaID/107381',
+      '/rest/AphiaDistributionsByAphiaID/107381',
+      '/rest/AphiaRecordFullByAphiaID/107381',
+    ]);
+    const data = all.structuredContent as {
+      echo: Record<string, unknown>;
+      notice?: string;
+      distributions: { distributionId?: number; sourceId?: number; sourceUrl?: string }[];
+    };
+    expect(data.echo).toStrictEqual({});
+    expect(data).not.toHaveProperty('sourcesError');
+    expect(data.distributions).toHaveLength(180);
+    const attributed = data.distributions.filter((r) => r.distributionId !== undefined);
+    const unattributed = data.distributions.filter((r) => r.distributionId === undefined);
+    const zeroSource = attributed.filter((r) => r.sourceId === undefined);
+    expect(attributed).toHaveLength(173);
+    expect(unattributed).toHaveLength(7);
+    expect(zeroSource).toHaveLength(2);
+    expect(data.distributions).toContainEqual(
+      expect.objectContaining({
+        distributionId: 815795,
+        sourceId: 177060,
+        sourceUrl: 'https://www.marinespecies.org/aphia.php?p=sourcedetails&id=177060',
+      }),
+    );
+    expect(contentText(all)).toContain(
+      '<https://www.marinespecies.org/aphia.php?p=sourcedetails&id=177060>',
+    );
+    expect(data.notice).toBe(
+      '7 matching rows omitted distributionId, sourceId, and sourceUrl because duplicate join keys differed on REST-only fields.',
+    );
+
+    // Filter excluding all colliding rows omits the collision notice completely.
+    const southAfrica = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'south africa',
+        includeSources: true,
+      }),
+    );
+    expectEvidence(southAfrica);
+    expect(southAfrica.structuredContent).toMatchObject({
+      filteredCount: 7,
+      echo: { place: 'south africa' },
+    });
+    expect(southAfrica.structuredContent).not.toHaveProperty('notice');
+    expect(
+      (
+        southAfrica.structuredContent as { distributions: { distributionId?: number }[] }
+      ).distributions.every((r) => r.distributionId !== undefined),
+    ).toBe(true);
+
+    // Filter selecting 1 row from a differing-REST collision emits singular "1 matching row".
+    const medChecked = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 107381,
+        place: 'Mediterranean Sea',
+        qualityStatus: 'checked',
+        includeSources: true,
+      }),
+    );
+    expectEvidence(medChecked);
+    expect(medChecked.structuredContent).toMatchObject({
+      notice:
+        '1 matching row omitted distributionId, sourceId, and sourceUrl because duplicate join keys differed on REST-only fields.',
+    });
+  });
+
+  it('resolves Origin uncertain (#uncertain) via skos:prefLabel on 103732 and composes #35 + #38 on 145721 across pages', async () => {
+    upstream({
+      records: { 103732: record(103732, { status: 'accepted', valid_AphiaID: 103732 }) },
+      distributions: { 103732: distributions103732 },
+      fullRecords: { 103732: full103732 },
+    });
+    const cionaAll = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 103732, includeSources: true, limit: 100 }),
+    );
+    expectEvidence(cionaAll);
+    const cionaData = cionaAll.structuredContent as {
+      notice?: string;
+      distributions: { establishmentMeans?: string | null; distributionId?: number }[];
+    };
+    expect(cionaData).not.toHaveProperty('sourcesError');
+    expect(cionaData.distributions.filter((r) => r.distributionId !== undefined)).toHaveLength(78);
+    expect(cionaData.notice).toContain('2 matching rows omitted distributionId');
+
+    const originUncertain = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 103732,
+        establishmentMeans: 'Origin uncertain',
+        includeSources: true,
+      }),
+    );
+    expectEvidence(originUncertain);
+    expect(originUncertain.structuredContent).toMatchObject({
+      filteredCount: 1,
+      distributions: [
+        {
+          locality: 'Spanish part of the Balearic Sea',
+          establishmentMeans: 'Origin uncertain',
+          distributionId: expect.any(Number),
+          sourceId: expect.any(Number),
+        },
+      ],
+    });
+    expect(originUncertain.structuredContent).not.toHaveProperty('notice');
+
+    // 145721: 79 attributed + 2 collisions + 1 zero-source; with Alien+valid, BOTH #35 (4 Recorded in error)
+    // and #38 (2 colliding rows) compose before pagination on every page!
+    upstream({
+      records: { 145721: record(145721, { status: 'accepted', valid_AphiaID: 145721 }) },
+      distributions: { 145721: distributions145721 },
+      fullRecords: { 145721: full145721 },
+    });
+    const page1 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        includeSources: true,
+        limit: 25,
+      }),
+    );
+    expectEvidence(page1);
+    const page3 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 145721,
+        establishmentMeans: 'Alien',
+        recordStatus: 'valid',
+        includeSources: true,
+        resultOffset: 50,
+        limit: 25,
+      }),
+    );
+    expectEvidence(page3);
+    for (const pageResult of [page1, page3]) {
+      const notice = (pageResult.structuredContent as { notice?: string }).notice ?? '';
+      const nonPresenceIdx = notice.indexOf('4 Recorded in error');
+      const collisionIdx = notice.indexOf('2 matching rows omitted distributionId');
+      expect(nonPresenceIdx).toBeGreaterThanOrEqual(0);
+      expect(collisionIdx).toBeGreaterThan(nonPresenceIdx);
+    }
+  });
+
+  it('orders all five notice fragments deterministically: status -> non-presence -> collision -> past-end -> clamp', async () => {
+    const graph = [
+      {
+        '@id': '_:b1',
+        'https://aphia.org/ns/taxon-name/isDenotedBy': [
+          { '@id': 'https://aphia.org/id/taxname/100' },
+        ],
+      },
+      {
+        '@id': 'https://aphia.org/ns/occurrence#error',
+        'http://www.w3.org/2004/02/skos/core#prefLabel': [{ '@value': 'Recorded in error' }],
+      },
+      {
+        '@id': 'https://aphia.org/id/distribution/1',
+        '@type': ['https://aphia.org/ns/distribution/Distribution'],
+        'https://aphia.org/ns/distribution/isDistributionOf': [{ '@id': '_:b1' }],
+        'https://aphia.org/ns/distribution/hasArea': [
+          { '@id': 'https://marineregions.org/mrgid/10' },
+        ],
+        'https://aphia.org/ns/distribution/hasOccurrence': [
+          { '@id': 'https://aphia.org/ns/occurrence#error' },
+        ],
+      },
+      {
+        '@id': 'https://aphia.org/id/distribution/2',
+        '@type': ['https://aphia.org/ns/distribution/Distribution'],
+        'https://aphia.org/ns/distribution/isDistributionOf': [{ '@id': '_:b1' }],
+        'https://aphia.org/ns/distribution/hasArea': [
+          { '@id': 'https://marineregions.org/mrgid/10' },
+        ],
+        'https://aphia.org/ns/distribution/hasOccurrence': [
+          { '@id': 'https://aphia.org/ns/occurrence#error' },
+        ],
+      },
+    ];
+    upstream({
+      records: { 100: record(100, { status: 'unaccepted', valid_AphiaID: 200 }) },
+      distributions: {
+        100: [
+          {
+            locality: 'A',
+            locationID: 'http://marineregions.org/mrgid/10',
+            qualityStatus: 'checked',
+            occurrence: 'Recorded in error',
+          },
+          {
+            locality: 'A',
+            locationID: 'http://marineregions.org/mrgid/10',
+            qualityStatus: 'trusted',
+            occurrence: 'Recorded in error',
+          },
+        ],
+      },
+      fullRecords: { 100: graph },
+    });
+    const result = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 100,
+        includeSources: true,
+        resultOffset: 99,
+        limit: 1500,
+      }),
+    );
+    expectEvidence(result);
+    const notice = (result.structuredContent as { notice?: string }).notice ?? '';
+    const statusIdx = notice.indexOf('AphiaID 100 is not the accepted name');
+    const nonPresenceIdx = notice.indexOf('2 Recorded in error');
+    const collisionIdx = notice.indexOf('2 matching rows omitted distributionId');
+    const pastEndIdx = notice.indexOf('resultOffset is past the end');
+    const clampIdx = notice.indexOf('clamped to 1000');
+    expect(statusIdx).toBeGreaterThanOrEqual(0);
+    expect(nonPresenceIdx).toBeGreaterThan(statusIdx);
+    expect(collisionIdx).toBeGreaterThan(nonPresenceIdx);
+    expect(pastEndIdx).toBeGreaterThan(collisionIdx);
+    expect(clampIdx).toBeGreaterThan(pastEndIdx);
+  });
+
+  it('pairs 140656 by key (never position) deterministically across paginated refetches', async () => {
+    upstream({
+      records: { 140656: record(140656, { status: 'unaccepted', valid_AphiaID: 836033 }) },
+      distributions: { 140656: distributions140656 },
+      fullRecords: { 140656: full140656 },
+    });
+    const full = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 140656, includeSources: true, limit: 120 }),
+    );
+    expectEvidence(full);
+    const allRows = (full.structuredContent as { distributions: { distributionId?: number }[] })
+      .distributions;
+    expect(allRows).toHaveLength(104);
+    expect(allRows.filter((r) => r.distributionId !== undefined)).toHaveLength(100);
+
+    const p0 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 140656,
+        includeSources: true,
+        resultOffset: 0,
+        limit: 25,
+      }),
+    );
+    const p25 = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 140656,
+        includeSources: true,
+        resultOffset: 25,
+        limit: 25,
+      }),
+    );
+    expectEvidence(p0);
+    expectEvidence(p25);
+    expect(
+      (p0.structuredContent as { distributions: { distributionId?: number }[] }).distributions.map(
+        (r) => r.distributionId,
+      ),
+    ).toEqual(allRows.slice(0, 25).map((r) => r.distributionId));
+    expect(
+      (p25.structuredContent as { distributions: { distributionId?: number }[] }).distributions.map(
+        (r) => r.distributionId,
+      ),
+    ).toEqual(allRows.slice(25, 50).map((r) => r.distributionId));
+  });
+
+  it.each([836033, 140656])(
+    'reuses one AphiaRecordFullByAphiaID/836033 call after REST reads in union mode for submitted AphiaID %i (<=14 requests, tolerates failedSynonyms)',
+    async (submittedId) => {
+      const unionData: Upstream = {
+        records: {
+          836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }),
+          140656: record(140656, { status: 'superseded combination', valid_AphiaID: 836033 }),
+        },
+        synonyms: { 836033: synonyms836033 },
+        distributions: {
+          836033: distributions836033,
+          140656: distributions140656,
+          539093: distributions539093,
+          605706: distributions605706,
+        },
+        fullRecords: { 836033: full836033 },
+      };
+      const network = upstream(unionData);
+      const res = await settle(
+        runToolContract(getDistributionsTool, {
+          aphiaId: submittedId,
+          includeSynonyms: true,
+          includeSources: true,
+          limit: 200,
+        }),
+      );
+      expectEvidence(res);
+      expect(network.calls).toHaveLength(14);
+      // JSON-LD fetch MUST be strictly last (after all required REST reads).
+      expect(network.calls.at(-1)?.pathname).toBe('/rest/AphiaRecordFullByAphiaID/836033');
+      expect(
+        network.calls.filter((u) => u.pathname.startsWith('/rest/AphiaRecordFullByAphiaID/')),
+      ).toHaveLength(1);
+      const rows = (
+        res.structuredContent as {
+          distributions: { sourceAphiaId?: number; distributionId?: number; sourceId?: number }[];
+        }
+      ).distributions;
+      expect(rows).toHaveLength(8 + 104 + 1);
+      expect(rows.filter((r) => r.sourceAphiaId === 836033 && r.distributionId)).toHaveLength(8);
+      expect(rows.filter((r) => r.sourceAphiaId === 140656 && r.distributionId)).toHaveLength(100);
+      expect(rows.find((r) => r.sourceAphiaId === 539093)).toMatchObject({
+        distributionId: expect.any(Number),
+        sourceId: 572517,
+      });
+
+      // With 140656 failing as a failedSynonym, accepted 836033 and synonym 539093 still attribute cleanly!
+      upstream({
+        ...unionData,
+        override: (url) =>
+          url.pathname === '/rest/AphiaDistributionsByAphiaID/140656'
+            ? new Response(null, { status: 503 })
+            : undefined,
+      });
+      const partial = await settle(
+        runToolContract(getDistributionsTool, {
+          aphiaId: submittedId,
+          includeSynonyms: true,
+          includeSources: true,
+          limit: 50,
+        }),
+      );
+      expectEvidence(partial);
+      expect(partial.structuredContent).not.toHaveProperty('sourcesError');
+      expect(partial.structuredContent).toMatchObject({
+        unfilteredCount: 9,
+        synonymUnion: {
+          failedSynonyms: [{ aphiaId: 140656, error: { reason: 'upstream_unavailable' } }],
+        },
+      });
+      expect(
+        (
+          partial.structuredContent as { distributions: { distributionId?: number }[] }
+        ).distributions.every((r) => r.distributionId !== undefined),
+      ).toBe(true);
+
+      // Window 1 (synonymOffset: 10): enriches 605706 zero-source row via accepted 836033 JSON-LD.
+      const win1Net = upstream(unionData);
+      const win1 = await settle(
+        runToolContract(getDistributionsTool, {
+          aphiaId: submittedId,
+          includeSynonyms: true,
+          includeSources: true,
+          synonymOffset: 10,
+        }),
+      );
+      expectEvidence(win1);
+      expect(win1Net.calls.at(-1)?.pathname).toBe('/rest/AphiaRecordFullByAphiaID/836033');
+      const row605706 = (
+        win1.structuredContent as {
+          distributions: { sourceAphiaId?: number; distributionId?: number; sourceId?: number }[];
+        }
+      ).distributions.find((r) => r.sourceAphiaId === 605706);
+      expect(row605706?.distributionId).toEqual(expect.any(Number));
+      expect(row605706?.sourceId).toBeUndefined();
+    },
+  );
+
+  it('falls back to AphiaRecordFullByAphiaID/{aphiaId} in union mode when no accepted taxon is linked', async () => {
+    const network = upstream({
+      records: { 836033: record(836033, { status: 'nomen dubium', valid_AphiaID: null }) },
+      distributions: { 836033: distributions836033 },
+      fullRecords: { 836033: full836033 },
+    });
+    const result = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 836033,
+        includeSynonyms: true,
+        includeSources: true,
+      }),
+    );
+    expectEvidence(result);
+    expect(network.calls.map((u) => u.pathname)).toEqual([
+      '/rest/AphiaRecordByAphiaID/836033',
+      '/rest/AphiaDistributionsByAphiaID/836033',
+      '/rest/AphiaRecordFullByAphiaID/836033',
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      synonymUnion: { acceptedAphiaId: null },
+      unfilteredCount: 8,
+    });
+    expect(
+      (
+        result.structuredContent as { distributions: { distributionId?: number }[] }
+      ).distributions.every((r) => r.distributionId !== undefined),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['HTTP 404', () => new Response(null, { status: 404 }), 'invalid_upstream_response', false],
+    ['HTTP 503', () => new Response(null, { status: 503 }), 'upstream_unavailable', true],
+    [
+      '>8 MiB',
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new Uint8Array(8 * 1024 * 1024));
+              controller.enqueue(new Uint8Array(1));
+            },
+          }),
+        ),
+      'response_too_large',
+      false,
+    ],
+    ['HTML', () => new Response('<html>outage</html>'), 'upstream_unavailable', true],
+    [
+      'Turtle / malformed JSON',
+      () => new Response('@prefix skos: <http://www.w3.org/2004/02/skos/core#> .'),
+      'invalid_upstream_response',
+      false,
+    ],
+    [
+      '>1 dc:source',
+      () =>
+        Response.json([
+          {
+            '@id': '_:b1',
+            'https://aphia.org/ns/taxon-name/isDenotedBy': [
+              { '@id': 'https://aphia.org/id/taxname/836033' },
+            ],
+          },
+          {
+            '@id': 'https://aphia.org/id/distribution/1',
+            '@type': ['https://aphia.org/ns/distribution/Distribution'],
+            'https://aphia.org/ns/distribution/isDistributionOf': [{ '@id': '_:b1' }],
+            'https://aphia.org/ns/distribution/hasArea': [
+              { '@id': 'https://marineregions.org/mrgid/2121' },
+            ],
+            'http://purl.org/dc/terms/source': [
+              { '@id': 'https://aphia.org/id/source/1' },
+              { '@id': 'https://aphia.org/id/source/2' },
+            ],
+          },
+        ]),
+      'invalid_upstream_response',
+      false,
+    ],
+    [
+      'missing skos:prefLabel',
+      () =>
+        Response.json([
+          {
+            '@id': '_:b1',
+            'https://aphia.org/ns/taxon-name/isDenotedBy': [
+              { '@id': 'https://aphia.org/id/taxname/836033' },
+            ],
+          },
+          { '@id': 'https://aphia.org/ns/origin#alien' },
+          {
+            '@id': 'https://aphia.org/id/distribution/1',
+            '@type': ['https://aphia.org/ns/distribution/Distribution'],
+            'https://aphia.org/ns/distribution/isDistributionOf': [{ '@id': '_:b1' }],
+            'https://aphia.org/ns/distribution/hasArea': [
+              { '@id': 'https://marineregions.org/mrgid/2121' },
+            ],
+            'https://aphia.org/ns/distribution/hasOrigin': [
+              { '@id': 'https://aphia.org/ns/origin#alien' },
+            ],
+          },
+        ]),
+      'invalid_upstream_response',
+      false,
+    ],
+    ['key-multiset mismatch', () => Response.json([]), 'invalid_upstream_response', false],
+    [
+      'attempt timeout',
+      (_url: URL, init: RequestInit | undefined) => hang(init),
+      'upstream_timeout',
+      true,
+    ],
+  ] as const)(
+    'settles %s as sourcesError while preserving REST rows and valueCounts',
+    async (_label, respond, reason, retryable) => {
+      upstream({
+        records: { 836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }) },
+        distributions: { 836033: distributions836033 },
+        override: (url, init) =>
+          url.pathname === '/rest/AphiaRecordFullByAphiaID/836033' ? respond(url, init) : undefined,
+      });
+      const result = await settle(
+        runToolContract(getDistributionsTool, { aphiaId: 836033, includeSources: true }),
+      );
+      expectEvidence(result);
+      expect(result.structuredContent).toMatchObject({
+        unfilteredCount: 8,
+        filteredCount: 8,
+        valueCounts: {
+          establishmentMeans: [{ value: 'Alien', count: 8 }],
+        },
+        sourcesError: {
+          reason,
+          retryable,
+          recovery: declared(getDistributionsTool, reason).recovery,
+        },
+      });
+      const rows = (result.structuredContent as { distributions: Record<string, unknown>[] })
+        .distributions;
+      expect(rows).toHaveLength(8);
+      for (const row of rows) {
+        expect(row).not.toHaveProperty('distributionId');
+        expect(row).not.toHaveProperty('sourceId');
+        expect(row).not.toHaveProperty('sourceUrl');
+      }
+    },
+  );
+
+  it('settles stalled JSON-LD via deadlineReserveMs after a slow union window without aborting the tool', async () => {
+    const synIds = Array.from({ length: 10 }, (_, i) => 7000 + i);
+    upstream({
+      records: { 836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }) },
+      synonyms: { 836033: synIds.map((id) => record(id)) },
+      distributions: { 836033: distributions836033 },
+      override: (url, init) => {
+        if (url.pathname.startsWith('/rest/AphiaDistributionsByAphiaID/700')) {
+          return new Promise<Response>((resolve) =>
+            setTimeout(() => resolve(new Response(null, { status: 204 })), 3_500),
+          );
+        }
+        if (url.pathname === '/rest/AphiaRecordFullByAphiaID/836033') return hang(init);
+        return;
+      },
+    });
+    const result = await settle(
+      runToolContract(getDistributionsTool, {
+        aphiaId: 836033,
+        includeSynonyms: true,
+        includeSources: true,
+      }),
+    );
+    expectEvidence(result);
+    expect(result.structuredContent).toMatchObject({
+      unfilteredCount: 8,
+      sourcesError: {
+        reason: 'upstream_timeout',
+        retryable: true,
+        recovery: declared(getDistributionsTool, 'upstream_timeout').recovery,
+      },
+    });
+  });
+
+  it('still fetches JSON-LD when statusError occurs (found === null) and REST rows exist', async () => {
+    upstream({
+      distributions: { 836033: distributions836033 },
+      fullRecords: { 836033: full836033 },
+      override: (url) =>
+        url.pathname === '/rest/AphiaRecordByAphiaID/836033'
+          ? new Response(null, { status: 503 })
+          : undefined,
+    });
+    const result = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 836033, includeSources: true }),
+    );
+    expectParity(result);
+    expect(result.structuredContent).toMatchObject({
+      found: null,
+      statusError: { reason: 'upstream_unavailable' },
+      unfilteredCount: 8,
+    });
+    expect(result.structuredContent).not.toHaveProperty('sourcesError');
+    expect(
+      (
+        result.structuredContent as { distributions: { distributionId?: number }[] }
+      ).distributions.every((r) => r.distributionId !== undefined),
+    ).toBe(true);
+  });
+
+  it('keeps HTTP 400/422, caller cancellation, and whole-tool 45s expiry atomic on AphiaRecordFullByAphiaID', async () => {
+    for (const status of [400, 422] as const) {
+      upstream({
+        records: { 836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }) },
+        distributions: { 836033: distributions836033 },
+        override: (url) =>
+          url.pathname === '/rest/AphiaRecordFullByAphiaID/836033'
+            ? new Response('bad input', { status })
+            : undefined,
+      });
+      const rejected = await settle(
+        runToolContract(getDistributionsTool, { aphiaId: 836033, includeSources: true }),
+      );
+      expect(rejected.isError).toBe(true);
+      expect(rejected.structuredContent).toMatchObject({
+        error: { data: { reason: 'upstream_rejected' } },
+      });
+      expect(rejected.structuredContent).not.toHaveProperty('distributions');
+    }
+
+    // Caller cancellation during JSON-LD stays atomic (RequestCancelled).
+    const abort = new AbortController();
+    const cancelNet = upstream({
+      records: { 836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }) },
+      distributions: { 836033: distributions836033 },
+      override: (url, init) =>
+        url.pathname === '/rest/AphiaRecordFullByAphiaID/836033' ? hang(init) : undefined,
+    });
+    const pending = runToolContract(
+      getDistributionsTool,
+      { aphiaId: 836033, includeSources: true },
+      { context: { signal: abort.signal } },
+    );
+    for (let tick = 0; tick < 50 && cancelNet.calls.length < 3; tick++)
+      await vi.advanceTimersByTimeAsync(100);
+    expect(cancelNet.calls.at(-1)?.pathname).toBe('/rest/AphiaRecordFullByAphiaID/836033');
+    abort.abort();
+    const cancelled = await settle(pending);
+    expect(cancelled.isError).toBe(true);
+    expect(cancelled.structuredContent).toMatchObject({
+      error: { code: JsonRpcErrorCode.RequestCancelled },
+    });
+    expect(cancelled.structuredContent).not.toHaveProperty('distributions');
+
+    // Whole-tool 45 s deadline expiry while JSON-LD parses stays atomic (upstream_timeout, no partial rows).
+    upstream({
+      records: { 836033: record(836033, { status: 'accepted', valid_AphiaID: 836033 }) },
+      distributions: { 836033: distributions836033 },
+      override: (url) => {
+        if (url.pathname === '/rest/AphiaRecordFullByAphiaID/836033') {
+          vi.setSystemTime(Date.now() + 45_001);
+          return Response.json(full836033);
+        }
+        return;
+      },
+    });
+    const expired = await settle(
+      runToolContract(getDistributionsTool, { aphiaId: 836033, includeSources: true }),
+    );
+    expect(expired.isError).toBe(true);
+    expect(expired.structuredContent).toMatchObject({
+      error: { data: { reason: 'upstream_timeout' } },
+    });
+    expect(expired.structuredContent).not.toHaveProperty('distributions');
+  });
 });

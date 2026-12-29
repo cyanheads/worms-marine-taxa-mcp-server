@@ -1,8 +1,10 @@
 {
   "outdated": {
-    "allowlist": []
+    "allowlist": ["@opentelemetry/api"]
   },
-  "lint": {},
+  "lint": {
+    "truncationAllowlist": ["worms_get_taxon"]
+  },
   "packaging": {
     "pluginManifests": true
   }

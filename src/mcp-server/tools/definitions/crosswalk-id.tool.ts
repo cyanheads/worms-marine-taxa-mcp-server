@@ -9,7 +9,6 @@ import {
   aphiaIdSchema,
   attribution,
   attributionSchema,
-  budgetPrefix,
   codecTrailer,
   crosswalkFailure,
   externalTypeSchema,
@@ -17,12 +16,16 @@ import {
   formatData,
   getWormsService,
   itemErrorSchema,
+  limitSchema,
   localOffsetSchema,
   localPageFields,
   localSlice,
   missingTaxonNotice,
   normalizeAphiaId,
   optionalEvidenceTextSchema,
+  pastEndNotice,
+  prepareExternalId,
+  resolveLimit,
   statusErrorSchema,
   statusNotice,
   taxonRecordSchema,
@@ -56,7 +59,7 @@ const outputSchema = z.object({
       z.array(z.string().describe('Opaque identifier.')).describe('IDs in upstream order.'),
     )
     .describe(
-      'This segment of answered types; consult typeTotals to distinguish empty evidence from IDs on another segment.',
+      'This page of answered types; consult typeTotals to distinguish empty evidence from IDs on another page.',
     ),
   typeTotals: z
     .partialRecord(
@@ -80,19 +83,24 @@ const outputSchema = z.object({
 });
 export const crosswalkIdTool = tool('worms_crosswalk_id', {
   description:
-    'Crosswalk an AphiaID from worms_resolve_taxon to one or all nine external identifier systems, or reverse an externalId with required type to a full taxon record. Supply exactly one selector. Forward resultOffset indexes whole identifiers across types in requested order; resume nextResultOffset with unchanged selectors. typeTotals distinguishes successful absence from IDs on another segment; failed types remain separate. IDs stay opaque, including leading zeros and LSIDs. No IDs cannot establish taxon absence; IUCN identifiers are not threat categories.',
+    'Crosswalk an AphiaID from worms_resolve_taxon to one or all nine external identifier systems, or reverse an externalId with required type to a full taxon record. Supply exactly one selector. Forward resultOffset and limit (default 25, cap 1000) page whole identifiers across types in requested order; resume nextResultOffset with unchanged selectors. typeTotals distinguishes successful absence from IDs on another page; failed types remain separate. IDs stay opaque, including leading zeros and LSIDs. No IDs cannot establish taxon absence; IUCN identifiers are not threat categories. For the Red List category WoRMS records, call worms_get_traits with measurementType: "IUCN Red List Category", quote it with its Year Assessed (and Criteria when present) since the IUCN may have reassessed the species since, and treat an empty result as WoRMS recording no category rather than proving the species is unassessed.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     resultOffset: localOffsetSchema.describe(
       'Zero-based forward identifier position across types in requested order; repeat unchanged selectors. Inactive for reverse lookup.',
     ),
+    limit: limitSchema
+      .default(25)
+      .describe(
+        'Maximum forward identifiers to return on this page across requested types; default 25, cap 1000. Values above 1000 are clamped. Inactive for reverse lookup.',
+      ),
     aphiaId: aphiaIdInputSchema
       .optional()
       .describe(
         'Forward numeric AphiaID, decimal string, or canonical WoRMS LSID; mutually exclusive with externalId.',
       ),
     externalId: optionalEvidenceTextSchema.describe(
-      'Reverse selector; opaque identifier up to 512 characters; blank omitted.',
+      'Reverse selector; opaque identifier up to 512 characters; blank omitted. Edge whitespace is trimmed before lookup; rejects "%", "_", "/", "\\", ".", and "..".',
     ),
     type: z
       .preprocess(
@@ -119,7 +127,7 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
       .string()
       .optional()
       .describe(
-        'Linked accepted/preferred-AphiaID and partial-outage retry guidance, in that order.',
+        'Linked accepted/preferred-AphiaID, partial-outage retry, past-end offset, and limit-clamp guidance.',
       ),
   },
   enrichmentTrailer: codecTrailer('echo', 'notice'),
@@ -188,9 +196,9 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
     {
       reason: 'invalid_selector',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'Both or neither selector supplied, or externalId is exactly "." or "..".',
+      when: 'Both or neither selector supplied, or trimmed externalId is ".", "..", or contains "%", "_", "/", or "\\".',
       recovery:
-        'Call worms_crosswalk_id with either aphiaId or externalId and type; externalId cannot be . or .. (dot-only).',
+        'Call worms_crosswalk_id with either aphiaId or externalId and type; trimmed externalId cannot be ".", "..", or contain "%", "_", "/", or "\\".',
       retryable: false,
     },
     {
@@ -214,41 +222,36 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
     const guidance =
       'Call worms_list_reference with topic: external_id_types to check the identifier system, or worms_resolve_taxon with a scientific name.';
     if (input.externalId !== undefined) {
-      if (input.externalId === '.' || input.externalId === '..')
-        throw ctx.fail('invalid_selector', 'externalId cannot be . or ..');
+      const prepared = prepareExternalId(input.externalId);
+      if (!prepared.ok) throw ctx.fail('invalid_selector', prepared.message);
       if (input.type === undefined)
         throw ctx.fail('missing_external_type', 'Reverse lookup requires type.');
-      const record = await service.externalRecord(input.externalId, input.type, scope);
+      const record = await service.externalRecord(prepared.value, input.type, scope);
       const enrichment = { echo: { type: input.type, externalId: input.externalId } };
       ctx.enrich(enrichment);
       scope.check();
-      return budgetPrefix(
-        1,
-        (_take, budget) => ({
-          resultOffset: input.resultOffset,
-          returnedCount: record ? 1 : 0,
-          totalCount: record ? 1 : 0,
-          nextResultOffset: null,
-          ...budget,
-          direction: 'reverse' as const,
-          aphiaId: record?.aphiaId ?? null,
-          externalId: input.externalId,
-          type: input.type,
-          found: record !== null,
-          ids: {},
-          typeTotals: {},
-          failedTypes: [],
-          record,
-          guidance: record === null ? guidance : null,
-          attribution: attribution(),
-        }),
-        enrichment,
-        () => scope.check(),
-      );
+      return {
+        resultOffset: input.resultOffset,
+        returnedCount: record ? 1 : 0,
+        totalCount: record ? 1 : 0,
+        nextResultOffset: null,
+        direction: 'reverse' as const,
+        aphiaId: record?.aphiaId ?? null,
+        externalId: input.externalId,
+        type: input.type,
+        found: record !== null,
+        ids: {},
+        typeTotals: {},
+        failedTypes: [],
+        record,
+        guidance: record === null ? guidance : null,
+        attribution: attribution(),
+      };
     }
     const id = input.aphiaId;
     if (id === undefined)
       throw ctx.fail('invalid_selector', 'Supply an AphiaID for forward lookup.');
+    const { limit, clampNotice } = resolveLimit(input.limit, 25, 1000);
     const requestedTypes = input.type === undefined ? [...externalTypes] : [input.type];
     const { record, statusError } = await service.status(id, scope);
     const found = statusError ? null : record !== null;
@@ -276,6 +279,9 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
       if (firstFailure instanceof McpError) throw crosswalkFailure(firstFailure, failedTypes);
       throw firstFailure;
     }
+    const sequence = requestedTypes.flatMap((type) =>
+      (ids[type] ?? []).map((identifier) => ({ type, identifier })),
+    );
     const notice = [
       statusNotice(
         id,
@@ -286,15 +292,16 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
       failedTypes.length
         ? `Identifier lookups failed for ${failedTypes.map((entry) => entry.type).join(', ')}; call worms_crosswalk_id with one failed type to retry.`
         : undefined,
+      sequence.length > 0 && input.resultOffset >= sequence.length
+        ? pastEndNotice('resultOffset', sequence.length)
+        : undefined,
+      clampNotice,
     ]
       .filter(Boolean)
       .join(' ');
     const enrichment = { echo: { requestedTypes }, ...(notice ? { notice } : {}) };
     ctx.enrich(enrichment);
     scope.check();
-    const sequence = requestedTypes.flatMap((type) =>
-      (ids[type] ?? []).map((identifier) => ({ type, identifier })),
-    );
     const typeTotals = Object.fromEntries(
       Object.entries(ids).map(([type, values]) => [type, values.length]),
     );
@@ -305,34 +312,28 @@ export const crosswalkIdTool = tool('worms_crosswalk_id', {
     } else if (found && emptyTypes.length > 0) {
       forwardGuidance = `No identifiers were returned for ${emptyTypes.join(', ')}; call worms_get_synonyms with aphiaId: ${id}, then worms_crosswalk_id on the synonym AphiaIDs using the same identifier types.`;
     }
-    return localSlice(
-      sequence,
-      input.resultOffset,
-      (segment, pagination) => {
-        const pagedIds = Object.fromEntries(
-          Object.keys(ids).map((type) => [
-            type,
-            segment.filter((entry) => entry.type === type).map((entry) => entry.identifier),
-          ]),
-        ) as typeof ids;
-        return {
-          ...pagination,
-          direction: 'forward' as const,
-          aphiaId: id,
-          ...(input.type !== undefined ? { type: input.type } : {}),
-          found,
-          ...(statusError ? { statusError } : {}),
-          ids: pagedIds,
-          typeTotals,
-          failedTypes,
-          record: null,
-          guidance: forwardGuidance,
-          attribution: attribution(),
-        };
-      },
-      enrichment,
-      () => scope.check(),
-    );
+    return localSlice(sequence, input.resultOffset, limit, (segment, pagination) => {
+      const pagedIds = Object.fromEntries(
+        Object.keys(ids).map((type) => [
+          type,
+          segment.filter((entry) => entry.type === type).map((entry) => entry.identifier),
+        ]),
+      ) as typeof ids;
+      return {
+        ...pagination,
+        direction: 'forward' as const,
+        aphiaId: id,
+        ...(input.type !== undefined ? { type: input.type } : {}),
+        found,
+        ...(statusError ? { statusError } : {}),
+        ids: pagedIds,
+        typeTotals,
+        failedTypes,
+        record: null,
+        guidance: forwardGuidance,
+        attribution: attribution(),
+      };
+    });
   },
   format: formatData,
 });

@@ -1,0 +1,32 @@
+[
+  {
+    "AphiaID": 107381,
+    "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=107381",
+    "scientificname": "Carcinus maenas",
+    "authority": "(Linnaeus, 1758)",
+    "status": "accepted",
+    "unacceptreason": null,
+    "taxonRankID": 220,
+    "rank": "Species",
+    "valid_AphiaID": 107381,
+    "valid_name": "Carcinus maenas",
+    "valid_authority": "(Linnaeus, 1758)",
+    "parentNameUsageID": 106922,
+    "originalNameUsageID": 423909,
+    "kingdom": "Animalia",
+    "phylum": "Arthropoda",
+    "class": "Malacostraca",
+    "order": "Decapoda",
+    "family": "Carcinidae",
+    "genus": "Carcinus",
+    "citation": "DecaNet eds. (2026). DecaNet. Carcinus maenas (Linnaeus, 1758). Accessed through: World Register of Marine Species at: https://www.marinespecies.org/aphia.php?p=taxdetails&id=107381 on 2026-12-28",
+    "lsid": "urn:lsid:marinespecies.org:taxname:107381",
+    "isMarine": 1,
+    "isBrackish": 1,
+    "isFreshwater": 0,
+    "isTerrestrial": 0,
+    "isExtinct": 0,
+    "match_type": "exact",
+    "modified": "2024-01-11T17:05:08.940Z"
+  }
+]

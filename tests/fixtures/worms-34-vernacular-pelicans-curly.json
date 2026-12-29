@@ -1,0 +1,32 @@
+[
+  {
+    "AphiaID": 138760,
+    "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=138760",
+    "scientificname": "Aporrhais pespelecani",
+    "authority": "(Linnaeus, 1758)",
+    "status": "accepted",
+    "unacceptreason": null,
+    "taxonRankID": 220,
+    "rank": "Species",
+    "valid_AphiaID": 138760,
+    "valid_name": "Aporrhais pespelecani",
+    "valid_authority": "(Linnaeus, 1758)",
+    "parentNameUsageID": 137656,
+    "originalNameUsageID": 750456,
+    "kingdom": "Animalia",
+    "phylum": "Mollusca",
+    "class": "Gastropoda",
+    "order": "Littorinimorpha",
+    "family": "Aporrhaidae",
+    "genus": "Aporrhais",
+    "citation": "MolluscaBase eds. (2026). MolluscaBase. Aporrhais pespelecani (Linnaeus, 1758). Accessed through: World Register of Marine Species at: https://www.marinespecies.org/aphia.php?p=taxdetails&id=138760 on 2026-12-28",
+    "lsid": "urn:lsid:marinespecies.org:taxname:138760",
+    "isMarine": 1,
+    "isBrackish": 0,
+    "isFreshwater": 0,
+    "isTerrestrial": 0,
+    "isExtinct": 0,
+    "match_type": "exact",
+    "modified": "2024-10-11T13:46:35.653Z"
+  }
+]

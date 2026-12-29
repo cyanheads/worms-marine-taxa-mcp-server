@@ -10,9 +10,13 @@ import {
   codecTrailer,
   formatData,
   getWormsService,
+  limitSchema,
   localOffsetSchema,
   localPageFields,
   localSlice,
+  NON_PRESENCE_OCCURRENCE_VALUES,
+  pastEndNotice,
+  resolveLimit,
   WormsScope,
 } from '../../../services/worms/index.js';
 
@@ -92,10 +96,28 @@ const entrySchema = z
     z
       .strictObject({
         field: z.string().describe('worms_get_distributions filter field.'),
-        description: z.string().describe('Matching rule and coverage of the observed values.'),
+        description: z.string().describe('Matching rule and coverage of the listed values.'),
         observedValues: z
           .array(z.string())
           .describe('Recorded values seen in WoRMS distributions; non-exhaustive.'),
+        publishedValues: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Additional WRiMS-published values matching stored WoRMS spellings; omitted when none are documented beyond observedValues.',
+          ),
+        nonPresenceValues: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Occurrence values denoting absence, eradication, extirpation, or an erroneous record rather than current presence; omitted on other fields.',
+          ),
+        definitions: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe(
+            'Definitions keyed by stored WoRMS value; omitted when values are self-explanatory or undefined.',
+          ),
       })
       .describe('Distribution filter vocabulary entry.'),
   ])
@@ -105,7 +127,11 @@ const externalTypes = [
   ['bold', 'BOLD', 'Barcode of Life Data System identifier.'],
   ['dyntaxa', 'Dyntaxa', 'Swedish taxonomic database identifier.'],
   ['fishbase', 'FishBase', 'FishBase species identifier.'],
-  ['iucn', 'IUCN', 'IUCN identifier; not a Red List assessment or threat category.'],
+  [
+    'iucn',
+    'IUCN',
+    'IUCN identifier; not a Red List assessment or threat category. For the Red List category WoRMS records, call worms_get_traits with measurementType: "IUCN Red List Category", quote it with its Year Assessed (and Criteria when present) since the IUCN may have reassessed the species since, and treat an empty result as WoRMS recording no category rather than proving the species is unassessed.',
+  ],
   ['lsid', 'LSID', 'Complete Life Science Identifier.'],
   ['ncbi', 'NCBI', 'NCBI taxonomy identifier.'],
   ['tsn', 'ITIS TSN', 'Integrated Taxonomic Information System serial number.'],
@@ -250,16 +276,55 @@ const statuses: [value: string, group: (typeof statusGroups)[number], descriptio
   ],
   ['deleted', 'technical', 'The AphiaID should no longer be used; replace it with validAphiaId.'],
 ];
-/** Values observed across six taxa (444 distribution rows) on 2026-10-20; WoRMS publishes no vocabulary. */
-const distributionTerms = [
-  ['establishmentMeans', ['Alien', 'Native', 'Native - Non-endemic']],
-  [
-    'invasiveness',
-    ['Invasive', 'Not invasive', 'Uncertain', 'Not specified', 'Of concern', 'Management recorded'],
-  ],
-  [
-    'occurrence',
-    [
+/**
+ * Stored distribution filter values reconciled from live WoRMS REST records, WRiMS terminology
+ * (https://www.marinespecies.org/introduced/terminology.php), and WoRMS SKOS concept definitions.
+ * WRiMS HTML labels that diverge from stored REST spellings are intentionally omitted.
+ */
+const distributionTerms: readonly {
+  field: string;
+  description: string;
+  observedValues: readonly string[];
+  publishedValues?: readonly string[];
+  nonPresenceValues?: readonly string[];
+  definitions?: Readonly<Record<string, string>>;
+}[] = [
+  {
+    field: 'establishmentMeans',
+    description:
+      'Values observed for the worms_get_distributions establishmentMeans filter; non-exhaustive. The filter matches a whole value ignoring case and surrounding whitespace, never part of one.',
+    observedValues: ['Alien', 'Native', 'Native - Non-endemic', 'Origin uncertain'],
+  },
+  {
+    field: 'invasiveness',
+    description:
+      'Values observed for the worms_get_distributions invasiveness filter with WRiMS terminology and WoRMS SKOS definitions keyed by stored value; non-exhaustive. The filter matches a whole value ignoring case and surrounding whitespace, never part of one.',
+    observedValues: [
+      'Invasive',
+      'Not invasive',
+      'Uncertain',
+      'Not specified',
+      'Of concern',
+      'Management recorded',
+    ],
+    definitions: {
+      Invasive:
+        'Spreading geographically, or where scientific evidence of negative impacts on native biodiversity have been recorded.',
+      'Not invasive':
+        'Introduced species that have not naturalised, not spread, or not shown to have impacts on native biodiversity.',
+      Uncertain: 'Invasiveness is uncertain and evidence of impact is not clear.',
+      'Not specified': 'Invasiveness has not been specified or evidence of impact is not clear.',
+      'Of concern':
+        'Species that have not displayed any invasiveness in the country or sea area where they have been introduced, but are known to be invasive in their introduced range elsewhere, and whose life stage forms can be dispersed through ballast water and/or hull fouling.',
+      'Management recorded':
+        'Species for which some management action including prevention has been recorded in its introduced range.',
+    },
+  },
+  {
+    field: 'occurrence',
+    description:
+      'Values observed in WoRMS distributions or published by WRiMS for the worms_get_distributions occurrence filter; non-exhaustive. nonPresenceValues marks statuses that do not represent current presence. The filter matches a whole value ignoring case and surrounding whitespace, never part of one.',
+    observedValues: [
       'Reported',
       'Established',
       'Established and expanding',
@@ -268,15 +333,32 @@ const distributionTerms = [
       'Detected in invasion pathway',
       'In captivity/cultivated',
       'Sometimes present',
+      'Absent',
+      'Recorded in error',
     ],
-  ],
-] as const;
+    publishedValues: [
+      'Border intercept',
+      'Eradicated',
+      'Eradication unconfirmed',
+      'Established and stable',
+      'Extirpated',
+      'Introduction unverified',
+      'Present/controlled',
+    ],
+    nonPresenceValues: NON_PRESENCE_OCCURRENCE_VALUES,
+  },
+];
 export const listReferenceTool = tool('worms_list_reference', {
   description:
-    'List supported external identifier systems, a non-exhaustive taxonomic-status guide grouped as accepted, unaccepted, uncertain, or technical, environment-flag semantics, observed worms_get_distributions filter values, live taxonomic ranks, or live trait definitions. Resume nextResultOffset as resultOffset with the same topic. Identifier codes, statuses, environment flags, and distribution terms are available offline. A record status can be the specific reason itself, such as junior subjective synonym, rather than unaccepted. IUCN identifiers are not threat categories; null flags mean not recorded. Trait definitions retain complete-tree preorder indices across pages; parents may be on earlier pages.',
+    'List supported external identifier systems, a non-exhaustive taxonomic-status guide grouped as accepted, unaccepted, uncertain, or technical, environment-flag semantics, observed and WRiMS-published worms_get_distributions filter values (including non-presence occurrence statuses and invasiveness definitions), live taxonomic ranks, or live trait definitions, paged by limit (default 25, cap 1000). Resume nextResultOffset as resultOffset with the same topic. Identifier codes, statuses, environment flags, and distribution terms are available offline. A record status can be the specific reason itself, such as junior subjective synonym, rather than unaccepted. IUCN identifiers are not threat categories; for the Red List category WoRMS records, call worms_get_traits with measurementType: "IUCN Red List Category", quote it with its Year Assessed (and Criteria when present) since the IUCN may have reassessed the species since, and treat an empty result as WoRMS recording no category rather than proving the species is unassessed. Null flags mean not recorded. Trait definitions retain complete-tree preorder indices across pages; parents may be on earlier pages.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     resultOffset: localOffsetSchema,
+    limit: limitSchema
+      .default(25)
+      .describe(
+        'Maximum reference entries to return on this page; default 25, cap 1000. Values above 1000 are clamped.',
+      ),
     topic: z
       .enum(topics)
       .describe(
@@ -288,10 +370,15 @@ export const listReferenceTool = tool('worms_list_reference', {
     topic: z.enum(topics).describe('Requested reference topic.'),
     entries: z
       .array(entrySchema)
-      .describe('Whole reference entries in this segment with topic-specific fields.'),
+      .describe('Whole reference entries on this page with topic-specific fields.'),
     attribution: attributionSchema,
   }),
-  enrichment: { notice: z.string().optional().describe('Guidance for empty live references.') },
+  enrichment: {
+    notice: z
+      .string()
+      .optional()
+      .describe('Guidance for empty live references, past-end resultOffset, and clamped limits.'),
+  },
   enrichmentTrailer: codecTrailer('notice'),
   errors: [
     {
@@ -365,10 +452,13 @@ export const listReferenceTool = tool('worms_list_reference', {
         entries = statuses.map(([value, group, description]) => ({ value, description, group }));
         break;
       case 'distribution_terms':
-        entries = distributionTerms.map(([field, observedValues]) => ({
-          field,
-          description: `Values observed for the worms_get_distributions ${field} filter; non-exhaustive. The filter matches a whole value ignoring case, never part of one.`,
-          observedValues: [...observedValues],
+        entries = distributionTerms.map((term) => ({
+          field: term.field,
+          description: term.description,
+          observedValues: [...term.observedValues],
+          ...(term.publishedValues ? { publishedValues: [...term.publishedValues] } : {}),
+          ...(term.nonPresenceValues ? { nonPresenceValues: [...term.nonPresenceValues] } : {}),
+          ...(term.definitions ? { definitions: { ...term.definitions } } : {}),
         }));
         break;
       case 'environment_flags':
@@ -393,27 +483,26 @@ export const listReferenceTool = tool('worms_list_reference', {
         entries = await getWormsService().attributeKeys(scope);
         break;
     }
-    const enrichment =
+    const { limit, clampNotice } = resolveLimit(input.limit, 25, 1000);
+    const notice = [
       entries.length === 0
-        ? {
-            notice:
-              'Call worms_list_reference with the same topic later; use worms_get_traits for recorded taxon attributes or worms_get_classification for actual ranks.',
-          }
-        : {};
+        ? 'Call worms_list_reference with the same topic later; use worms_get_traits for recorded taxon attributes or worms_get_classification for actual ranks.'
+        : input.resultOffset >= entries.length
+          ? pastEndNotice('resultOffset', entries.length)
+          : undefined,
+      clampNotice,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const enrichment = notice ? { notice } : {};
     ctx.enrich(enrichment);
     scope.check();
-    return localSlice(
-      entries,
-      input.resultOffset,
-      (segment, pagination) => ({
-        topic: input.topic,
-        entries: segment,
-        attribution: attribution(),
-        ...pagination,
-      }),
-      enrichment,
-      () => scope.check(),
-    );
+    return localSlice(entries, input.resultOffset, limit, (segment, pagination) => ({
+      topic: input.topic,
+      entries: segment,
+      attribution: attribution(),
+      ...pagination,
+    }));
   },
   format: formatData,
 });

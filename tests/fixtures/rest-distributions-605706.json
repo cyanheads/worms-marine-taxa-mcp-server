@@ -1,0 +1,16 @@
+[
+  {
+    "locality": "Japan",
+    "locationID": "http://marineregions.org/mrgid/2121",
+    "higherGeography": null,
+    "higherGeographyID": null,
+    "recordStatus": "valid",
+    "typeStatus": "holotype",
+    "establishmentMeans": null,
+    "invasiveness": null,
+    "occurrence": null,
+    "decimalLatitude": null,
+    "decimalLongitude": null,
+    "qualityStatus": "checked"
+  }
+]

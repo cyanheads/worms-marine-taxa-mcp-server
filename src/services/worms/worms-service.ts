@@ -3,6 +3,8 @@
  * @module services/worms/worms-service
  */
 import { z } from '@cyanheads/mcp-ts-core';
+import { validationError } from '@cyanheads/mcp-ts-core/errors';
+import { parseFullRecordDistributions } from './distributions.js';
 import {
   childSchema,
   distributionSchema,
@@ -15,6 +17,7 @@ import {
   traitSchema,
   vernacularSchema,
 } from './schemas.js';
+import { prepareScientificName, prepareVernacular } from './selectors.js';
 import {
   disposeTransport,
   failure,
@@ -191,7 +194,11 @@ export class WormsService {
       extant_only: String(extantOnly),
       ...(fuzzy ? { match_authority: String(matchAuthority) } : { like: 'false' }),
     });
-    for (const name of names) query.append('scientificnames[]', name);
+    for (const name of names) {
+      const prepared = prepareScientificName(name, fuzzy);
+      if (!prepared.ok) throw validationError(prepared.message, { reason: 'invalid_selector' });
+      query.append('scientificnames[]', prepared.value);
+    }
     return (
       (await request(
         scope,
@@ -216,9 +223,11 @@ export class WormsService {
   }
   /** Common-name search cannot apply marine/extant filters; `like` matches names containing the text. */
   vernacularSearch(name: string, like: boolean, offset: number, scope: WormsScope) {
+    const prepared = prepareVernacular(name);
+    if (!prepared.ok) throw validationError(prepared.message, { reason: 'invalid_selector' });
     return list(
       scope,
-      `AphiaRecordsByVernacular/${encodeURIComponent(name)}`,
+      `AphiaRecordsByVernacular/${encodeURIComponent(prepared.value)}`,
       new URLSearchParams({ like: String(like), offset: String(offset) }),
       (row) => checked(matchSchema, normalizeRecord(row)),
     );
@@ -301,6 +310,19 @@ export class WormsService {
       }),
       (row) => checked(childSchema, normalizeRecord(row)),
       { attemptTimeoutMs: 10_000, maxRetries: 1, deadlineReserveMs: optionalReserveMs },
+    );
+  }
+  /** One page of descendants at a target rank under belongsTo, preserving habitat/extinct flags for local filtering. */
+  descendants(taxonRankId: number, belongsTo: number, offset: number, scope: WormsScope) {
+    return list(
+      scope,
+      `AphiaRecordsByTaxonRankID/${taxonRankId}`,
+      new URLSearchParams({
+        belongsTo: String(belongsTo),
+        offset: String(offset),
+      }),
+      normalizeRecord,
+      { attemptTimeoutMs: 40_000, maxRetries: 0, deadlineReserveMs: optionalReserveMs },
     );
   }
   /** Retrieve the live rank vocabulary, retaining all rows and sparsity. */
@@ -401,6 +423,27 @@ export class WormsService {
           longitude: 'decimalLongitude',
         }),
       ),
+    );
+  }
+  /**
+   * Complete JSON-LD distribution nodes from AphiaRecordFullByAphiaID for optional source joins.
+   * Uses Accept: application/ld+json and reserves trailing headroom so optional timeouts settle
+   * before whole-tool deadline expiry.
+   */
+  async fullRecordDistributions(id: number, scope: WormsScope) {
+    return (
+      (await request(
+        scope,
+        `AphiaRecordFullByAphiaID/${id}`,
+        new URLSearchParams(),
+        (data) => parseFullRecordDistributions(data, () => scope.check()),
+        {
+          attemptTimeoutMs: 15_000,
+          maxRetries: 1,
+          deadlineReserveMs: optionalReserveMs,
+          accept: 'application/ld+json',
+        },
+      )) ?? []
     );
   }
   /** Complete attribute tree flattened iteratively in source preorder. */

@@ -7,12 +7,10 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import {
   attribution,
   attributionSchema,
-  blankAsUnset,
-  budgetFields,
-  budgetPrefix,
   codecTrailer,
   formatData,
   getWormsService,
+  limitSchema,
   localOffsetSchema,
   localPageFields,
   localSlice,
@@ -21,14 +19,19 @@ import {
   optionalTextSchema,
   page,
   pageSchema,
+  pastEndNotice,
+  prepareScientificName,
+  prepareVernacular,
+  resolveLimit,
   segmentPage,
   textSchema,
+  vernacularRetryQuery,
   WormsScope,
 } from '../../../services/worms/index.js';
 
 export const resolveTaxonTool = tool('worms_resolve_taxon', {
   description:
-    'Resolve exact or explicitly fuzzy scientific names, or search one vernacular name as a whole recorded common name or, with vernacularMatch: "contains", as part of one. Names default to marine-or-brackish and extant taxa; vernacular cannot filter. Resume scientific segments with nextInputOffset and nextMatchOffset against unchanged names and options; inputIndex preserves duplicates and partialGroup identifies split groups. For vernacular, consume nextResultOffset within the same upstream offset before advancing page.nextOffset and resetting resultOffset to zero. Full 50-match upstream groups remain completeness-unknown; accepted-name fields do not choose an ambiguous match.',
+    'Resolve exact or explicitly fuzzy scientific names, or search one vernacular name as a whole recorded common name or, with vernacularMatch: "contains", as part of one, paged locally by limit (default 25, cap 1000; counts scientific match units where each miss counts as 1, or vernacular matches). Names default to marine-or-brackish and extant taxa; vernacular cannot filter. Resume scientific pages with nextInputOffset and nextMatchOffset against unchanged names and options; inputIndex preserves duplicates and partialGroup identifies split groups. For vernacular, consume nextResultOffset within the same upstream offset before advancing page.nextOffset and resetting resultOffset to zero. Full 50-match upstream groups remain completeness-unknown; accepted-name fields do not choose an ambiguous match.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     inputOffset: localOffsetSchema.describe(
@@ -40,20 +43,28 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
     resultOffset: localOffsetSchema.describe(
       'Zero-based match within the fetched vernacular page; keep upstream offset until consumed. Inactive for scientific names.',
     ),
+    limit: limitSchema
+      .default(25)
+      .describe(
+        'Maximum match units to return on this page (each scientific-name miss counts as 1); default 25, cap 1000. Values above 1000 are clamped.',
+      ),
     names: z
       .array(textSchema)
       .min(1)
       .optional()
       .describe(
-        'Nonempty original scientific-name list, with no total-input ceiling; at most 50 positions fetched per call. Resubmit unchanged with continuation offsets, preserving duplicates.',
+        'Nonempty original scientific-name list, with no total-input ceiling; at most 50 positions fetched per call. Underscores and whitespace runs normalize to single spaces before lookup (underscore-only entries are rejected); exact mode escapes % literally. Resubmit unchanged with continuation offsets, preserving duplicates.',
       ),
     vernacular: optionalTextSchema.describe(
-      'Common name, mutually exclusive with names; blank means unset.',
+      'Common name, mutually exclusive with names; blank means unset. Letter case is ignored while accents must match. Underscores and whitespace runs normalize to single spaces; rejects "%", "/", and "\\" (for "/", search one side of it) and values normalizing to empty, ".", or "..".',
     ),
     vernacularMatch: z
-      .preprocess(blankAsUnset, z.enum(['exact', 'contains']).default('exact'))
+      .preprocess(
+        (value) => (typeof value === 'string' ? value.trim().toLowerCase() || undefined : value),
+        z.enum(['exact', 'contains']).default('exact'),
+      )
       .describe(
-        'Vernacular only: exact matches a whole recorded common name; contains matches every recorded common name containing the text, such as grouper in Nassau grouper. Names accept only exact; blank means exact.',
+        'Vernacular only: exact matches a whole recorded common name; contains matches every recorded common name containing the text, such as grouper in Nassau grouper. Ignores case and surrounding whitespace; names accept only exact; blank means exact.',
       ),
     fuzzy: z
       .boolean()
@@ -82,7 +93,6 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
     ),
   }),
   output: z.object({
-    ...budgetFields,
     nextInputOffset: z
       .number()
       .int()
@@ -110,7 +120,7 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
               .describe('Starting match position in the original group.'),
             partialGroup: z
               .boolean()
-              .describe('This segment does not contain the entire fetched group.'),
+              .describe('This page does not contain the entire fetched group.'),
             input: z.string().describe('Submitted name.'),
             matches: z.array(matchSchema).describe('All returned matches in source order.'),
             guidance: z.string().nullable().describe('Recovery guidance for a miss.'),
@@ -126,7 +136,7 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
       .string()
       .optional()
       .describe(
-        'Empty vernacular-page guidance, or the inputIndex of each returned 50-match scientific-name group, whose completeness is unknown, with the change that narrows it.',
+        'Empty vernacular-page, punctuation-retry matched vernacular, 50-match completeness, past-end offset, and limit-clamp guidance.',
       ),
     echo: z
       .object({
@@ -214,9 +224,9 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
     {
       reason: 'invalid_selector',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'Both or neither selector was supplied, or vernacular is exactly "." or "..".',
+      when: 'Both or neither selector was supplied, a scientific name normalizes to empty, or vernacular contains "%", "/", or "\\" or normalizes to empty, ".", or "..".',
       recovery:
-        'Call worms_resolve_taxon with either names or vernacular, never both; vernacular cannot be . or .. (dot-only).',
+        'Call worms_resolve_taxon with either names or vernacular, never both. Vernacular cannot contain "%", "/", or "\\" (for "/", search the name on one side of it) and cannot normalize to empty, ".", or ".."; scientific names cannot normalize to empty.',
     },
     {
       reason: 'unsupported_mode_options',
@@ -228,8 +238,18 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
   ],
   async handler(input, ctx) {
     if (Boolean(input.names) === Boolean(input.vernacular)) throw ctx.fail('invalid_selector');
-    if (input.vernacular === '.' || input.vernacular === '..')
-      throw ctx.fail('invalid_selector', 'vernacular cannot be . or ..');
+    let preparedVernacular: string | undefined;
+    if (input.vernacular !== undefined) {
+      const prepared = prepareVernacular(input.vernacular);
+      if (!prepared.ok) throw ctx.fail('invalid_selector', prepared.message);
+      preparedVernacular = prepared.value;
+    }
+    if (input.names !== undefined) {
+      for (const name of input.names) {
+        const prepared = prepareScientificName(name, input.fuzzy);
+        if (!prepared.ok) throw ctx.fail('invalid_selector', prepared.message);
+      }
+    }
     if (
       (input.matchAuthority !== undefined && !input.fuzzy) ||
       (input.names && (input.offset !== 1 || input.vernacularMatch !== 'exact')) ||
@@ -238,20 +258,43 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
       throw ctx.fail('unsupported_mode_options');
     using scope = new WormsScope(ctx);
     const service = getWormsService();
-    if (input.vernacular) {
+    const { limit, clampNotice } = resolveLimit(input.limit, 25, 1000);
+    if (input.vernacular !== undefined && preparedVernacular !== undefined) {
       const vernacular = input.vernacular;
       const contains = input.vernacularMatch === 'contains';
-      const matches = await service.vernacularSearch(vernacular, contains, input.offset, scope);
+      let matches = await service.vernacularSearch(
+        preparedVernacular,
+        contains,
+        input.offset,
+        scope,
+      );
+      let matchedQuery: string | undefined;
+      if (matches.length === 0 && input.offset === 1) {
+        const retryQuery = vernacularRetryQuery(preparedVernacular);
+        if (retryQuery !== undefined) {
+          matches = await service.vernacularSearch(retryQuery, contains, input.offset, scope);
+          if (matches.length > 0) matchedQuery = retryQuery;
+        }
+      }
       const broader =
         input.offset > 1 ? 'a broader vernacular or offset: 1' : 'a broader vernacular';
+      const notice = [
+        matchedQuery !== undefined
+          ? `Matched vernacular ${JSON.stringify(matchedQuery)} after punctuation normalization; use ${JSON.stringify(matchedQuery)} when requesting further pages (offset > 1).`
+          : undefined,
+        matches.length === 0
+          ? contains
+            ? `Call worms_resolve_taxon with ${broader}.`
+            : `Call worms_resolve_taxon with vernacularMatch: "contains" to match part of a recorded common name, or with ${broader}.`
+          : input.resultOffset >= matches.length
+            ? pastEndNotice('resultOffset', matches.length)
+            : undefined,
+        clampNotice,
+      ]
+        .filter(Boolean)
+        .join(' ');
       const enrichment = {
-        ...(matches.length === 0
-          ? {
-              notice: contains
-                ? `Call worms_resolve_taxon with ${broader}.`
-                : `Call worms_resolve_taxon with vernacularMatch: "contains" to match part of a recorded common name, or with ${broader}.`,
-            }
-          : {}),
+        ...(notice ? { notice } : {}),
         echo: {
           marineOnly: null,
           extantOnly: null,
@@ -262,38 +305,33 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
       };
       ctx.enrich(enrichment);
       scope.check();
-      return localSlice(
-        matches,
-        input.resultOffset,
-        (segment, pagination) => ({
-          mode: 'vernacular' as const,
-          results: [
-            {
-              input: vernacular,
-              inputIndex: 0,
-              matchOffset: input.resultOffset,
-              partialGroup: segment.length !== matches.length,
-              matches: segment,
-              guidance: null,
-            },
-          ],
-          ...pagination,
-          nextInputOffset: null,
-          nextMatchOffset: null,
-          deferredCount: 0,
-          page: segmentPage(
-            page(input.offset, matches.length),
-            segment.length,
-            pagination.nextResultOffset === null,
-          ),
-          attribution: attribution(),
-        }),
-        enrichment,
-        () => scope.check(),
-      );
+      return localSlice(matches, input.resultOffset, limit, (segment, pagination) => ({
+        mode: 'vernacular' as const,
+        results: [
+          {
+            input: vernacular,
+            inputIndex: 0,
+            matchOffset: input.resultOffset,
+            partialGroup: segment.length !== matches.length,
+            matches: segment,
+            guidance: null,
+          },
+        ],
+        ...pagination,
+        nextInputOffset: null,
+        nextMatchOffset: null,
+        deferredCount: 0,
+        page: segmentPage(
+          page(input.offset, matches.length),
+          segment.length,
+          pagination.nextResultOffset === null,
+        ),
+        attribution: attribution(),
+      }));
     }
     const names = input.names ?? [];
-    const processed = names.slice(input.inputOffset, input.inputOffset + 50);
+    const batchSize = Math.min(50, limit + (input.matchOffset > 0 ? 1 : 0));
+    const processed = names.slice(input.inputOffset, input.inputOffset + batchSize);
     const options = {
       fuzzy: input.fuzzy,
       marineOnly: input.marineOnly,
@@ -329,13 +367,6 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
       fuzzy: input.fuzzy,
       ...(input.fuzzy ? { matchAuthority: options.matchAuthority } : {}),
     };
-    /** The notice names only the full 50-match groups the page returns. */
-    const enrichmentFor = (page: { results: { inputIndex: number }[] }) => {
-      const full = page.results
-        .map((row) => row.inputIndex)
-        .filter((inputIndex) => groups[inputIndex - input.inputOffset]?.length === 50);
-      return { echo, ...(full.length ? { notice: fiftyMatchNotice(full, input.fuzzy) } : {}) };
-    };
     scope.check();
     const units = results.flatMap<{
       group: (typeof results)[number];
@@ -348,52 +379,59 @@ export const resolveTaxonTool = tool('worms_resolve_taxon', {
         .slice(start)
         .map((match, index) => ({ group, match, matchIndex: start + index }));
     });
-    const selectedPage = budgetPrefix(
-      units.length,
-      (take, budget) => {
-        const selected = units.slice(0, take);
-        const emitted: {
-          input: string;
-          inputIndex: number;
-          matches: z.infer<typeof matchSchema>[];
-          guidance: string | null;
-          matchOffset: number;
-          partialGroup: boolean;
-        }[] = [];
-        for (const unit of selected) {
-          const previous = emitted.at(-1);
-          const entry =
-            previous?.inputIndex === unit.group.inputIndex
-              ? previous
-              : { ...unit.group, matches: [], matchOffset: unit.matchIndex, partialGroup: false };
-          if (entry !== previous) emitted.push(entry);
-          if (unit.match) entry.matches.push(unit.match);
-          entry.partialGroup =
-            entry.matchOffset > 0 || entry.matches.length < unit.group.matches.length;
-        }
-        const last = selected.at(-1);
-        const moreMatches = last && last.matchIndex + 1 < last.group.matches.length;
-        const next = last
-          ? moreMatches
-            ? last.group.inputIndex
-            : last.group.inputIndex + 1
-          : Math.min(names.length, input.inputOffset + (units.length ? 0 : 1));
-        return {
-          mode: input.fuzzy ? ('fuzzy' as const) : ('exact' as const),
-          results: emitted,
-          nextInputOffset: next < names.length ? next : null,
-          nextMatchOffset:
-            next < names.length ? (moreMatches && last ? last.matchIndex + 1 : 0) : null,
-          deferredCount: Math.max(0, names.length - next),
-          attribution: attribution(),
-          ...budget,
-        };
-      },
-      enrichmentFor,
-      () => scope.check(),
-    );
-    ctx.enrich(enrichmentFor(selectedPage));
-    return selectedPage;
+    const selected = units.slice(0, limit);
+    const emitted: {
+      input: string;
+      inputIndex: number;
+      matches: z.infer<typeof matchSchema>[];
+      guidance: string | null;
+      matchOffset: number;
+      partialGroup: boolean;
+    }[] = [];
+    for (const unit of selected) {
+      const previous = emitted.at(-1);
+      const entry =
+        previous?.inputIndex === unit.group.inputIndex
+          ? previous
+          : { ...unit.group, matches: [], matchOffset: unit.matchIndex, partialGroup: false };
+      if (entry !== previous) emitted.push(entry);
+      if (unit.match) entry.matches.push(unit.match);
+      entry.partialGroup =
+        entry.matchOffset > 0 || entry.matches.length < unit.group.matches.length;
+    }
+    const last = selected.at(-1);
+    const moreMatches = last !== undefined && last.matchIndex + 1 < last.group.matches.length;
+    const next = last
+      ? moreMatches
+        ? last.group.inputIndex
+        : last.group.inputIndex + 1
+      : Math.min(names.length, input.inputOffset + 1);
+    const full = emitted
+      .map((row) => row.inputIndex)
+      .filter((inputIndex) => groups[inputIndex - input.inputOffset]?.length === 50);
+    const firstMatches = results[0]?.matches.length ?? 0;
+    const pastEnd =
+      input.inputOffset >= names.length
+        ? pastEndNotice('inputOffset', names.length)
+        : units.length === 0 && firstMatches > 0
+          ? pastEndNotice('matchOffset', firstMatches)
+          : undefined;
+    const notice = [
+      full.length ? fiftyMatchNotice(full, input.fuzzy) : undefined,
+      pastEnd,
+      clampNotice,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    ctx.enrich({ echo, ...(notice ? { notice } : {}) });
+    return {
+      mode: input.fuzzy ? ('fuzzy' as const) : ('exact' as const),
+      results: emitted,
+      nextInputOffset: next < names.length ? next : null,
+      nextMatchOffset: next < names.length ? (moreMatches && last ? last.matchIndex + 1 : 0) : null,
+      deferredCount: Math.max(0, names.length - next),
+      attribution: attribution(),
+    };
   },
   format: formatData,
 });

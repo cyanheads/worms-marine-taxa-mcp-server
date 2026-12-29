@@ -88,7 +88,7 @@ export function formatData(value: object): [{ type: 'text'; text: string }] {
   return [{ type: 'text', text: renderMembers(entries(value)) }];
 }
 
-/** Render one enrichment field as a root member item, as the trailer and pager both do. */
+/** Render one enrichment field as a root member item for the enrichment trailer. */
 export function renderEnrichmentField(key: string, value: unknown): string {
   return renderMembers(entries({ [key]: value }));
 }

@@ -1,0 +1,642 @@
+[
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 4,
+    "measurementType": "Functional group",
+    "measurementValue": "benthos",
+    "source_id": 40,
+    "reference": "Brusca, R.C.; Brusca, G.J. (1990). Invertebrates. Sinauer Associates: Sunderland, MA (USA). ISBN 0-87893-098-1. 922 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 106673,
+    "CategoryID": 7,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 12,
+        "measurementType": "Life stage",
+        "measurementValue": "adult",
+        "source_id": 40,
+        "reference": "Brusca, R.C.; Brusca, G.J. (1990). Invertebrates. Sinauer Associates: Sunderland, MA (USA). ISBN 0-87893-098-1. 922 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 106673,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 4,
+    "measurementType": "Functional group",
+    "measurementValue": "plankton > zooplankton",
+    "source_id": 40,
+    "reference": "Brusca, R.C.; Brusca, G.J. (1990). Invertebrates. Sinauer Associates: Sunderland, MA (USA). ISBN 0-87893-098-1. 922 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 106673,
+    "CategoryID": 7,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 12,
+        "measurementType": "Life stage",
+        "measurementValue": "larva",
+        "source_id": 40,
+        "reference": "Brusca, R.C.; Brusca, G.J. (1990). Invertebrates. Sinauer Associates: Sunderland, MA (USA). ISBN 0-87893-098-1. 922 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 106673,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "25",
+    "source_id": 703,
+    "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "mm",
+        "source_id": 703,
+        "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 19,
+            "measurementType": "Dimension",
+            "measurementValue": "length",
+            "source_id": 703,
+            "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 107381,
+            "CategoryID": 15,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "60",
+    "source_id": 703,
+    "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "mm",
+        "source_id": 703,
+        "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "maximum",
+            "source_id": 703,
+            "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 107381,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 107381,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 703,
+                "reference": "Ingle, R.W. (1996). Shallow-water crabs: keys and notes for identification of the species. 2nd edition. Synopses of the British fauna (new series), 25. Field Studies Council: Shrewsbury, UK. ISBN 1-85153-258-7. 243 pp.",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 107381,
+                "CategoryID": 15,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "55",
+    "source_id": 1,
+    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "mm",
+        "source_id": 1,
+        "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "minimum",
+            "source_id": 1,
+            "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 107381,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 107381,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 1,
+                "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 107381,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 107381,
+                    "measurementTypeID": 22,
+                    "measurementType": "Locality (MRGID)",
+                    "measurementValue": "1920",
+                    "source_id": 1,
+                    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                    "qualitystatus": "unreviewed",
+                    "AphiaID_Inherited": 107381,
+                    "CategoryID": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "60",
+    "source_id": 1,
+    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "mm",
+        "source_id": 1,
+        "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "maximum",
+            "source_id": 1,
+            "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 107381,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 107381,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "length",
+                "source_id": 1,
+                "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 107381,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 107381,
+                    "measurementTypeID": 22,
+                    "measurementType": "Locality (MRGID)",
+                    "measurementValue": "1920",
+                    "source_id": 1,
+                    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                    "qualitystatus": "unreviewed",
+                    "AphiaID_Inherited": 107381,
+                    "CategoryID": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 15,
+    "measurementType": "Body size",
+    "measurementValue": "73",
+    "source_id": 1,
+    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": null,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 17,
+        "measurementType": "Unit",
+        "measurementValue": "mm",
+        "source_id": 1,
+        "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": 11,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 18,
+            "measurementType": "Type",
+            "measurementValue": "unknown",
+            "source_id": 1,
+            "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 107381,
+            "CategoryID": 14,
+            "children": [
+              {
+                "AphiaID": 107381,
+                "measurementTypeID": 19,
+                "measurementType": "Dimension",
+                "measurementValue": "breadth",
+                "source_id": 1,
+                "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                "qualitystatus": "unreviewed",
+                "AphiaID_Inherited": 107381,
+                "CategoryID": 15,
+                "children": [
+                  {
+                    "AphiaID": 107381,
+                    "measurementTypeID": 22,
+                    "measurementType": "Locality (MRGID)",
+                    "measurementValue": "1920",
+                    "source_id": 1,
+                    "reference": "Hayward, P.J. & J.S. Ryland (Eds.). (1990). The marine fauna of the British Isles and North-West Europe: 1. Introduction and protozoans to arthropods. Clarendon Press: Oxford, UK. 627 pp.",
+                    "qualitystatus": "unreviewed",
+                    "AphiaID_Inherited": 107381,
+                    "CategoryID": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 47,
+    "measurementType": "Supporting structure & enclosure",
+    "measurementValue": "Exoskeleton (including shells)",
+    "source_id": 218519,
+    "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1066,
+    "CategoryID": 20,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 48,
+        "measurementType": "Structure",
+        "measurementValue": "Solid",
+        "source_id": 218519,
+        "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 1066,
+        "CategoryID": 21,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 49,
+            "measurementType": "Composition",
+            "measurementValue": "Chitinous",
+            "source_id": 218519,
+            "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 1066,
+            "CategoryID": 22,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 47,
+    "measurementType": "Supporting structure & enclosure",
+    "measurementValue": "Exoskeleton (including shells)",
+    "source_id": 218519,
+    "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1066,
+    "CategoryID": 20,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 48,
+        "measurementType": "Structure",
+        "measurementValue": "Solid",
+        "source_id": 218519,
+        "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 1066,
+        "CategoryID": 21,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 49,
+            "measurementType": "Composition",
+            "measurementValue": "Calcareous > Amorphous calcium carbonate",
+            "source_id": 218519,
+            "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 1066,
+            "CategoryID": 22,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 47,
+    "measurementType": "Supporting structure & enclosure",
+    "measurementValue": "Exoskeleton (including shells)",
+    "source_id": 218519,
+    "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1066,
+    "CategoryID": 20,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 48,
+        "measurementType": "Structure",
+        "measurementValue": "Solid",
+        "source_id": 218519,
+        "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 1066,
+        "CategoryID": 21,
+        "children": [
+          {
+            "AphiaID": 107381,
+            "measurementTypeID": 49,
+            "measurementType": "Composition",
+            "measurementValue": "Calcareous > Calcite",
+            "source_id": 218519,
+            "reference": "Roer, R; Dillaman, R. (1984). The structure and calcification of the crustacean cuticle. In: Fingerman, M; DeGruy, C.V.e.a. (ed.). American Zoologist, vol. 24, No. 4. Allen Press, Lawrence, Kansas, U.S.A., 893-909",
+            "qualitystatus": "unreviewed",
+            "AphiaID_Inherited": 1066,
+            "CategoryID": 22,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 52,
+    "measurementType": "AMBI ecological group",
+    "measurementValue": "tolerant to disturbance",
+    "source_id": 509675,
+    "reference": "Borja, A.; Franco, J.; P\u00e9rez, V. (2000). A Marine Biotic Index to Establish the Ecological Quality of Soft-Bottom Benthos Within European Estuarine and Coastal Environments. Marine Pollution Bulletin. 40(12), 1100-1114 + updated in http:\/\/ambi.azti.es (AMBI list of October 2024).",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": 24,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 55,
+    "measurementType": "Body size (qualitative)",
+    "measurementValue": "2.0 - 200 mm",
+    "source_id": 382688,
+    "reference": "De Grave, Sammy; Ahyong, Shane. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 1130,
+    "CategoryID": 25,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 56,
+        "measurementType": "Life stage",
+        "measurementValue": "adult",
+        "source_id": 382688,
+        "reference": "De Grave, Sammy; Ahyong, Shane. ",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 1130,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 4,
+    "measurementType": "Functional group",
+    "measurementValue": "benthos > macrobenthos",
+    "source_id": 407102,
+    "reference": "De Grave, Sammy. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 106673,
+    "CategoryID": 7,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 12,
+        "measurementType": "Life stage",
+        "measurementValue": "adult",
+        "source_id": 407102,
+        "reference": "De Grave, Sammy. ",
+        "qualitystatus": "checked",
+        "AphiaID_Inherited": 106673,
+        "CategoryID": 8,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 23,
+    "measurementType": "Species importance to society",
+    "measurementValue": "FAO-ASFIS: Species for Fishery Statistics Purposes",
+    "source_id": 197354,
+    "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+    "qualitystatus": "unreviewed",
+    "AphiaID_Inherited": 107381,
+    "CategoryID": 13,
+    "children": [
+      {
+        "AphiaID": 107381,
+        "measurementTypeID": 24,
+        "measurementType": "Identifier",
+        "measurementValue": "CRG",
+        "source_id": 197354,
+        "reference": "FAO Fishery Fact Sheets Collections: Aquatic Sciences & Fisheries Information System (ASFIS) List of Species for Fishery Statistics Purposes",
+        "qualitystatus": "unreviewed",
+        "AphiaID_Inherited": 107381,
+        "CategoryID": null,
+        "children": []
+      }
+    ]
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 154,
+    "measurementType": "Nomenclature code",
+    "measurementValue": "The International Code of Zoological Nomenclature (ICZN)",
+    "source_id": 499801,
+    "reference": "ICZN. (1999). International Code of Zoological Nomenclature. Fourth Edition. The International Trust for Zoological Nomenclature, London, UK. 306 pp. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 2,
+    "CategoryID": 58,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "other",
+    "source_id": 379248,
+    "reference": "Kinahan, J.R. (1857). On Xantho rivulosa and other decapodous Crustacea occurring at Valentia Island, Co. Kerry. The Natural History Review. 4: 57-70.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 880706,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "morphology > shape",
+    "source_id": 167163,
+    "reference": "Herbst, J.F.W. (1782-1790). Versuch einer Naturgeschichte der Krabben und Krebse nebst einer systematischen Beschreibung ihrer verschiedenen Arten. Erster Band. Mit XXI Kupfer-Tafeln und Register. Krabben. Joh. Casper Fuessly, Z\u00fcrich \/ Gottlieb August Lange, Berlin und Stralsund, iv + 274 pp., 21 pls. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 148484,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "morphology > shape",
+    "source_id": 192550,
+    "reference": "Say, T. (1817 - 1818). An account of the Crustacea of the United States. Journal of the Academy of Natural Sciences of Philadelphia. 1(1):57-63, 65-80 (pl.), 97-101, 155-169 (1817); 1(2): 235-253, 313-319, 374-401, 423-441 (1818).",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 148482,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "modern and past culture\r\n > past culture",
+    "source_id": 8,
+    "reference": "Linnaeus, C. (1758). Systema Naturae per regna tria naturae, secundum classes, ordines, genera, species, cum characteribus, differentiis, synonymis, locis. Editio decima, reformata. Laurentii Salvii. Holmiae ,Stockholm, Sweden. 1:[iii] + 824 pp.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 423909,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "people > scientists",
+    "source_id": 155645,
+    "reference": "Leach, W.E. (1815-1875). Malacostraca Podophthalmata Britanniae; or descriptions of such British species of the Linnean genus Cancer as have their eyes elevated on footstalks. Illustrated with figures of all species by John Sowerby, F.L.S. G.S. & W.S. &c. John Sowerby, Lambeth, London, 124 pp., pls. 1\u201345. [Part 1 (pls. 8, 14, 22): 1 January 1815; Part 2 (pls. 4, 15, 40): 1 March 1815; Part 3 (pls. 17, 28A, 28B): 1 May 1815; Part 4 (pls. 19, 29, 41): 1 July 1815; Part 5 (pls. 23, 30): 1 Sept. 1815; Part 6 (pls. 1, 2, 26): 1 November  1815; Part 7 (pls. 24, 36): 1 January 1816; Part 8 (pls. 3, 12, 13): 1 March 1816; Part 9 (pls. 7, 42, 43): 1 May 1816; Part 10 (Pps. 6, 31, 32): 1 July 1816; Part 11 (pls. 9, 11, 33): 1 September  1816; Part 12 (pls. 5, 21A, 21B): 1 November  1816; Part 1 (pls. 18, 20): 1 January 1817; Part 14 (pls. 10, 25, 44): 1 March 1817; Part 15 (pls. 22B, 37A, 37B): 1 July 1817; Part 16 (pls. 22C, 36, 39): 1 December 1817; Part 17 (pls. 9B, 10): 1 March 1820; Parts 18, 19 (pls. 9A, 24A, 27, 34, 35, 37C, 45): November 1875]. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 453932,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "morphology > size",
+    "source_id": 45701,
+    "reference": "Fabricius, J.C. (1787). Mantissa Insectorum Sistens Eorum Species Nuper Detectas Adjectis Characteribus Genericis Differentiis Specificis, Emendationibus, Observationibus. Tome I. Hafniae: Christ. Gottl. Proft.  xvi + 348 pp. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 452350,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "morphology > shape",
+    "source_id": 19342,
+    "reference": "Montagu, G. (1804). Description of several marine animals found on the south coast of Devonshire. Transactions of the Linnean Society, London. 7: 61-85, pls. 6-7.",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 452356,
+    "CategoryID": 59,
+    "children": []
+  },
+  {
+    "AphiaID": 107381,
+    "measurementTypeID": 155,
+    "measurementType": "Etymology classification",
+    "measurementValue": "morphology > colour",
+    "source_id": 167163,
+    "reference": "Herbst, J.F.W. (1782-1790). Versuch einer Naturgeschichte der Krabben und Krebse nebst einer systematischen Beschreibung ihrer verschiedenen Arten. Erster Band. Mit XXI Kupfer-Tafeln und Register. Krabben. Joh. Casper Fuessly, Z\u00fcrich \/ Gottlieb August Lange, Berlin und Stralsund, iv + 274 pp., 21 pls. ",
+    "qualitystatus": "checked",
+    "AphiaID_Inherited": 148490,
+    "CategoryID": 59,
+    "children": []
+  }
+]

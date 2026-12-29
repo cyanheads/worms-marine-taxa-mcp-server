@@ -8,26 +8,39 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import {
   aphiaIdInputSchema,
   aphiaIdSchema,
+  attachDistributionSources,
   attribution,
   attributionSchema,
+  blankAsUnset,
   codecTrailer,
+  countDistributionValues,
+  createPlaceMatcher,
+  type DistributionRow,
   distributionSchema,
   formatData,
   getWormsService,
+  hasPlaceWordChar,
   itemErrorSchema,
+  limitSchema,
   localOffsetSchema,
   localPageFields,
   localSlice,
+  matchesDistributionPlace,
   missingTaxonNotice,
+  nonPresenceNotice,
   normalizeAphiaId,
   optionalEvidenceTextSchema,
+  pastEndNotice,
+  QUALITY_STATUS_VALUES,
+  resolveLimit,
   statusErrorSchema,
   statusNotice,
   type TaxonRecord,
+  unattributedCollisionNotice,
   WormsScope,
 } from '../../../services/worms/index.js';
 
-type Row = z.infer<typeof distributionSchema>;
+type Row = DistributionRow;
 /** Synonyms per union window; it divides the 50-row synonym page, so a window never spans two pages. */
 const synonymWindow = 10;
 const synonymUnionSchema = z
@@ -135,32 +148,105 @@ async function unionWindow(
   };
 }
 
+const recordStatusValues = ['valid', 'doubtful', 'inaccurate'] as const;
+
+const controlledEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() || undefined : value),
+    z.enum(values).optional(),
+  );
+
 const filtersSchema = z.object({
-  recordStatus: z
+  recordStatus: controlledEnum(recordStatusValues).describe(
+    'Record status valid, doubtful, or inaccurate; ignores case and surrounding whitespace; blank means no filter.',
+  ),
+  qualityStatus: controlledEnum(QUALITY_STATUS_VALUES).describe(
+    'Editorial quality status checked, trusted, or unreviewed; ignores case and surrounding whitespace; blank means no filter.',
+  ),
+  place: z
     .preprocess(
-      (value) => (typeof value === 'string' ? value.trim().toLowerCase() || undefined : value),
-      z.enum(['valid', 'doubtful', 'inaccurate']).optional(),
+      blankAsUnset,
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(512)
+        .refine(hasPlaceWordChar, 'place must contain at least one letter or digit.')
+        .optional(),
     )
     .describe(
-      'Record status valid, doubtful, or inaccurate; ignores case and surrounding whitespace; blank means no filter.',
+      'Whole-word phrase matched against locality or higherGeography, ignoring case, accents, whitespace runs, and typographic apostrophes or dashes (≤512 chars, at least one letter or digit); blank omitted. WoRMS stores MarineRegions gazetteer names (mostly English, with local forms such as Türkiye).',
     ),
   establishmentMeans: optionalEvidenceTextSchema.describe(
-    'Case-insensitive whole-value establishment filter, such as Alien; blank omitted. Observed values: worms_list_reference topic: distribution_terms.',
+    'Case-insensitive whole-value establishment filter, ignoring surrounding whitespace, such as Alien; blank omitted. Observed values: worms_list_reference topic: distribution_terms.',
   ),
   invasiveness: optionalEvidenceTextSchema.describe(
-    'Case-insensitive whole-value invasiveness filter, such as Invasive; blank omitted. Observed values: worms_list_reference topic: distribution_terms.',
+    'Case-insensitive whole-value invasiveness filter, ignoring surrounding whitespace, such as Invasive; blank omitted. Observed values and definitions: worms_list_reference topic: distribution_terms.',
   ),
   occurrence: optionalEvidenceTextSchema.describe(
-    'Case-insensitive whole-value occurrence filter, such as Established; blank omitted. Observed values: worms_list_reference topic: distribution_terms.',
+    'Case-insensitive whole-value occurrence filter, ignoring surrounding whitespace, such as Established; blank omitted. Non-presence statuses (Absent, Eradicated, Extirpated, Recorded in error) stay in results and are counted in notice. Observed and WRiMS-published values: worms_list_reference topic: distribution_terms.',
   ),
 });
+
+const echoFiltersSchema = z.object({
+  recordStatus: z
+    .enum(recordStatusValues)
+    .optional()
+    .describe('Effective recordStatus filter in canonical lowercase.'),
+  qualityStatus: z
+    .enum(QUALITY_STATUS_VALUES)
+    .optional()
+    .describe('Effective qualityStatus filter in canonical lowercase.'),
+  place: z.string().optional().describe('Effective trimmed place filter.'),
+  establishmentMeans: z
+    .string()
+    .optional()
+    .describe('Effective establishmentMeans filter as submitted.'),
+  invasiveness: z.string().optional().describe('Effective invasiveness filter as submitted.'),
+  occurrence: z.string().optional().describe('Effective occurrence filter as submitted.'),
+});
+
+const valueCountEntrySchema = z
+  .object({
+    value: z.string().nullable().describe('Stored field value, or null when omitted or null.'),
+    count: z.number().int().positive().describe('Matching rows before filtering.'),
+  })
+  .describe('Count of one stored value before filtering.');
+
+const valueCountsSchema = z
+  .object({
+    recordStatus: z
+      .array(valueCountEntrySchema)
+      .describe('Pre-filter counts of stored recordStatus values and null.'),
+    qualityStatus: z
+      .array(valueCountEntrySchema)
+      .describe('Pre-filter counts of stored qualityStatus values and null.'),
+    establishmentMeans: z
+      .array(valueCountEntrySchema)
+      .describe('Pre-filter counts of stored establishmentMeans values and null.'),
+    invasiveness: z
+      .array(valueCountEntrySchema)
+      .describe('Pre-filter counts of stored invasiveness values and null.'),
+    occurrence: z
+      .array(valueCountEntrySchema)
+      .describe('Pre-filter counts of stored occurrence values and null.'),
+  })
+  .describe(
+    'Counts of stored values (grouping omitted and null as null) across recordStatus, qualityStatus, establishmentMeans, invasiveness, and occurrence over the complete fetched set or current synonym window before filtering; empty arrays when unfilteredCount is 0.',
+  );
+
 export const getDistributionsTool = tool('worms_get_distributions', {
   description:
-    "Retrieve recorded distributions for an AphiaID or canonical WoRMS LSID in byte-budgeted segments; resume nextResultOffset as resultOffset with unchanged selectors and filters. WoRMS attaches records to individual name usages, so one AphiaID's rows can miss those of its synonyms: includeSynonyms combines the accepted taxon's rows with those of up to 10 synonyms per call, each row tagged sourceAphiaId; consume nextResultOffset before advancing synonymOffset to synonymUnion.nextSynonymOffset with resultOffset 0. Filters apply to the complete fetched set before pagination and combine by conjunction: recordStatus normalizes case and surrounding whitespace before exact matching; others use case-insensitive whole-value equality without trimming. Rows retain duplicates and source order; no rows does not prove biological or taxon absence. A notice names the linked accepted ID, distinguishing an accepted alternative representation from its preferred ID.",
+    "Retrieve recorded distributions for an AphiaID or canonical WoRMS LSID paged by limit (default 25, cap 1000); resume nextResultOffset as resultOffset with unchanged selectors and filters. WoRMS attaches records to individual name usages, so one AphiaID's rows can miss those of its synonyms: includeSynonyms combines the accepted taxon's rows with those of up to 10 synonyms per call, each row tagged sourceAphiaId; consume nextResultOffset before advancing synonymOffset to synonymUnion.nextSynonymOffset with resultOffset 0. Set includeSources: true to attach distributionId, sourceId, and sourceUrl from AphiaRecordFullByAphiaID (at most 1 extra request after REST reads, skipped when found is false or no rows exist; with includeSynonyms, one accepted-taxon call enriches the accepted taxon and all succeeded synonyms in the window). Unique keys and identical-REST duplicate groups pair deterministically; differing-REST duplicate groups omit the three fields and are counted in notice across all matching rows before pagination, while optional source-lookup or join failures settle in sourcesError without discarding REST rows. Filters apply to the complete fetched set before pagination and combine by conjunction: recordStatus and qualityStatus normalize case and surrounding whitespace before exact matching; place matches locality or higherGeography as a whole-word phrase ignoring case, accents, whitespace runs, and typographic apostrophes or dashes; establishmentMeans, invasiveness, and occurrence use case-insensitive whole-value equality ignoring surrounding whitespace. valueCounts summarizes stored values (with omitted and null grouped as null) over the unfiltered fetched set or current synonym window so excluded values stay visible. Non-presence occurrence statuses (Absent, Eradicated, Extirpated, Recorded in error) remain in distributions and are counted in notice across all matching rows before pagination. Rows retain duplicates and source order; no rows or a place filter miss does not prove biological or taxon absence. A notice names the linked accepted ID, distinguishing an accepted alternative representation from its preferred ID.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: filtersSchema.extend({
     aphiaId: aphiaIdInputSchema,
     resultOffset: localOffsetSchema,
+    limit: limitSchema
+      .default(25)
+      .describe(
+        'Maximum filtered distribution rows to return on this page; default 25, cap 1000. Values above 1000 are clamped.',
+      ),
     includeSynonyms: z
       .boolean()
       .default(false)
@@ -170,6 +256,12 @@ export const getDistributionsTool = tool('worms_get_distributions', {
     synonymOffset: localOffsetSchema.describe(
       'Zero-based synonym position; once nextResultOffset is null, resubmit synonymUnion.nextSynonymOffset here with resultOffset 0. Inactive without includeSynonyms.',
     ),
+    includeSources: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Attach distributionId, sourceId, and sourceUrl to paired rows via AphiaRecordFullByAphiaID (at most 1 extra request, skipped when found is false or no rows exist); optional failures settle in sourcesError while preserving REST rows.',
+      ),
   }),
   output: z.object({
     ...localPageFields,
@@ -185,21 +277,29 @@ export const getDistributionsTool = tool('worms_get_distributions', {
       .int()
       .describe('All recorded rows before filtering; with includeSynonyms, those of this window.'),
     filteredCount: z.number().int().describe('Rows passing every effective filter.'),
+    valueCounts: valueCountsSchema,
     distributions: z
       .array(distributionSchema)
-      .describe('Whole matching rows in this segment, in source order.'),
+      .describe('Whole matching rows on this page, in source order.'),
     synonymUnion: synonymUnionSchema.optional(),
     statusError: statusErrorSchema,
+    sourcesError: itemErrorSchema
+      .optional()
+      .describe(
+        'Failed optional source-enrichment read or join when includeSources is true; REST distribution rows and valueCounts are unaffected.',
+      ),
     attribution: attributionSchema,
   }),
   enrichment: {
-    echo: filtersSchema.describe(
-      'Only effective filters; recordStatus is canonical lowercase, other populated values are unchanged.',
+    echo: echoFiltersSchema.describe(
+      'Only effective filters; recordStatus and qualityStatus are canonical lowercase, place is trimmed, and other populated values are unchanged.',
     ),
     notice: z
       .string()
       .optional()
-      .describe('Linked accepted/preferred-AphiaID and empty-evidence guidance, in that order.'),
+      .describe(
+        'Linked accepted/preferred-AphiaID, non-presence occurrence counts across all matching rows, unattributed duplicate-key source-collision counts when includeSources is true, empty-evidence, MarineRegions place-miss, past-end offset, and limit-clamp guidance.',
+      ),
   },
   enrichmentTrailer: codecTrailer('echo', 'notice'),
   errors: [
@@ -290,27 +390,56 @@ export const getDistributionsTool = tool('worms_get_distributions', {
           `Call worms_get_distributions with aphiaId: ${valid}, or with includeSynonyms: true to combine the accepted taxon's records with its synonyms'.`,
       );
     }
+    const onTick = () => scope.check();
+    let sourcesError: z.infer<typeof itemErrorSchema> | undefined;
+    let collidingIndices: Set<number> | undefined;
+    if (input.includeSources && found !== false && rows.length > 0) {
+      const sourceTargetId = input.includeSynonyms
+        ? (synonymUnion?.acceptedAphiaId ?? input.aphiaId)
+        : input.aphiaId;
+      try {
+        const jsonLdRows = await service.fullRecordDistributions(sourceTargetId, scope);
+        const attached = attachDistributionSources(rows, input.aphiaId, jsonLdRows, onTick);
+        rows = attached.rows;
+        collidingIndices = attached.collidingIndices;
+      } catch (error) {
+        sourcesError = scope.optionalError(error);
+      }
+    }
     const echo = {
       ...(input.recordStatus !== undefined ? { recordStatus: input.recordStatus } : {}),
+      ...(input.qualityStatus !== undefined ? { qualityStatus: input.qualityStatus } : {}),
+      ...(input.place !== undefined ? { place: input.place } : {}),
       ...(input.establishmentMeans !== undefined
         ? { establishmentMeans: input.establishmentMeans }
         : {}),
       ...(input.invasiveness !== undefined ? { invasiveness: input.invasiveness } : {}),
       ...(input.occurrence !== undefined ? { occurrence: input.occurrence } : {}),
     };
-    const textFilters = (['establishmentMeans', 'invasiveness', 'occurrence'] as const).filter(
-      (key) => input[key] !== undefined,
-    );
+    const valueCounts = countDistributionValues(rows, onTick);
+    const matchPlace = input.place !== undefined ? createPlaceMatcher(input.place) : undefined;
+    const textFilters = (['establishmentMeans', 'invasiveness', 'occurrence'] as const)
+      .filter((key) => input[key] !== undefined)
+      .map((key) => [key, (input[key] as string).trim().toLowerCase()] as const);
+    let placeMatchedCount = 0;
+    let unattributedCollisionCount = 0;
     const distributions = rows.filter((row, index) => {
       if (!(index % 256)) scope.check();
-      return (
+      const placeMatches = matchPlace ? matchesDistributionPlace(row, matchPlace) : true;
+      if (matchPlace && placeMatches) placeMatchedCount++;
+      const matched =
+        placeMatches &&
         (input.recordStatus === undefined || row.recordStatus === input.recordStatus) &&
+        (input.qualityStatus === undefined || row.qualityStatus === input.qualityStatus) &&
         textFilters.every(
-          (key) =>
-            typeof row[key] === 'string' && row[key].toLowerCase() === input[key]?.toLowerCase(),
-        )
-      );
+          ([key, wanted]) => typeof row[key] === 'string' && row[key].toLowerCase() === wanted,
+        );
+      if (matched && collidingIndices?.has(index)) unattributedCollisionCount++;
+      return matched;
     });
+    const nonPresenceFragment = nonPresenceNotice(distributions, onTick);
+    const collisionFragment = unattributedCollisionNotice(unattributedCollisionCount);
+    const { limit, clampNotice } = resolveLimit(input.limit, 25, 1000);
     const notices = statusFragment ? [statusFragment] : [];
     if (found === false) {
       notices.push(missingTaxonNotice(input.aphiaId));
@@ -333,29 +462,36 @@ export const getDistributionsTool = tool('worms_get_distributions', {
           notices.push(
             'Call worms_list_reference with topic: distribution_terms for observed filter values.',
           );
+        if (matchPlace && placeMatchedCount === 0)
+          notices.push(
+            'WoRMS stores MarineRegions gazetteer names (mostly English, with local forms such as Türkiye); a place filter miss does not prove absence.',
+          );
+      }
+    } else {
+      if (nonPresenceFragment) notices.push(nonPresenceFragment);
+      if (collisionFragment) notices.push(collisionFragment);
+      if (input.resultOffset >= distributions.length) {
+        notices.push(pastEndNotice('resultOffset', distributions.length));
       }
     }
+    if (clampNotice) notices.push(clampNotice);
     const notice = notices.join(' ');
     const enrichment = { echo, ...(notice ? { notice } : {}) };
     ctx.enrich(enrichment);
     scope.check();
-    return localSlice(
-      distributions,
-      input.resultOffset,
-      (segment, pagination) => ({
-        aphiaId: input.aphiaId,
-        found,
-        unfilteredCount: rows.length,
-        filteredCount: distributions.length,
-        distributions: segment,
-        ...(synonymUnion ? { synonymUnion } : {}),
-        ...(statusError ? { statusError } : {}),
-        ...pagination,
-        attribution: attribution(),
-      }),
-      enrichment,
-      () => scope.check(),
-    );
+    return localSlice(distributions, input.resultOffset, limit, (segment, pagination) => ({
+      aphiaId: input.aphiaId,
+      found,
+      unfilteredCount: rows.length,
+      filteredCount: distributions.length,
+      valueCounts,
+      distributions: segment,
+      ...(synonymUnion ? { synonymUnion } : {}),
+      ...(statusError ? { statusError } : {}),
+      ...(sourcesError ? { sourcesError } : {}),
+      ...pagination,
+      attribution: attribution(),
+    }));
   },
   format: formatData,
 });

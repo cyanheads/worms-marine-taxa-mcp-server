@@ -2,6 +2,7 @@
  * @fileoverview Taxonomy contracts exercised through real handlers and fetch.
  * @module tests/tools/list-reference.taxonomy.test
  */
+import { readFileSync } from 'node:fs';
 import { z } from '@cyanheads/mcp-ts-core';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,12 +22,30 @@ import {
   expectParity,
   fakeFetch,
   hang,
+  NetworkFailure,
   offline,
   record,
   settle,
   setupWorms,
   withStatus,
 } from '../helpers/worms.js';
+
+function loadFixture<T>(name: string): T {
+  return JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8')) as T;
+}
+
+const carcinusMaenasMatch = loadFixture<Record<string, unknown>[]>(
+  'worms-33-exact-carcinus-maenas.json',
+);
+const rissosStraightMatches = loadFixture<Record<string, unknown>[]>(
+  'worms-34-vernacular-rissos-straight.json',
+);
+const pelicansCurlyMatches = loadFixture<Record<string, unknown>[]>(
+  'worms-34-vernacular-pelicans-curly.json',
+);
+const blueRingedHyphenMatches = loadFixture<Record<string, unknown>[]>(
+  'worms-34-vernacular-blueringed-hyphen.json',
+);
 
 beforeEach(setupWorms);
 afterEach(() => {
@@ -160,7 +179,9 @@ describe('reference vocabulary', () => {
   );
   it('groups every documented WoRMS status with a meaning and the non-exhaustive marker', async () => {
     offline();
-    const result = await settle(runToolContract(listReferenceTool, { topic: 'statuses' }));
+    const result = await settle(
+      runToolContract(listReferenceTool, { topic: 'statuses', limit: 50 }),
+    );
     expectParity(result);
     const entries = (
       result.structuredContent as {
@@ -211,7 +232,7 @@ describe('reference vocabulary', () => {
     }
     expect(result.structuredContent).toMatchObject({ totalCount: 28, nextResultOffset: null });
   });
-  it('lists observed distribution filter values verbatim without requests', async () => {
+  it('lists observed and WRiMS-published distribution filter values, non-presence markers, and invasiveness definitions without requests', async () => {
     offline();
     const result = await settle(
       runToolContract(listReferenceTool, { topic: 'distribution_terms' }),
@@ -219,11 +240,18 @@ describe('reference vocabulary', () => {
     expectParity(result);
     const entries = (
       result.structuredContent as {
-        entries: { field: string; description: string; observedValues: string[] }[];
+        entries: {
+          field: string;
+          description: string;
+          observedValues: string[];
+          publishedValues?: string[];
+          nonPresenceValues?: string[];
+          definitions?: Record<string, string>;
+        }[];
       }
     ).entries;
     expect(entries.map(({ field, observedValues }) => [field, observedValues])).toEqual([
-      ['establishmentMeans', ['Alien', 'Native', 'Native - Non-endemic']],
+      ['establishmentMeans', ['Alien', 'Native', 'Native - Non-endemic', 'Origin uncertain']],
       [
         'invasiveness',
         [
@@ -246,9 +274,58 @@ describe('reference vocabulary', () => {
           'Detected in invasion pathway',
           'In captivity/cultivated',
           'Sometimes present',
+          'Absent',
+          'Recorded in error',
         ],
       ],
     ]);
+    const byField = new Map(entries.map((entry) => [entry.field, entry]));
+    const est = byField.get('establishmentMeans');
+    const inv = byField.get('invasiveness');
+    const occ = byField.get('occurrence');
+    expect(est?.publishedValues).toBeUndefined();
+    expect(est?.nonPresenceValues).toBeUndefined();
+    expect(est?.definitions).toBeUndefined();
+    expect(inv?.publishedValues).toBeUndefined();
+    expect(inv?.nonPresenceValues).toBeUndefined();
+    expect(Object.keys(inv?.definitions ?? {})).toEqual(inv?.observedValues);
+    for (const value of inv?.observedValues ?? []) {
+      expect(inv?.definitions?.[value]).toMatch(/^\S.*\.$/);
+      expect(inv?.definitions?.[value]).not.toContain('\n');
+    }
+    expect(occ?.publishedValues).toEqual([
+      'Border intercept',
+      'Eradicated',
+      'Eradication unconfirmed',
+      'Established and stable',
+      'Extirpated',
+      'Introduction unverified',
+      'Present/controlled',
+    ]);
+    expect(occ?.nonPresenceValues).toEqual([
+      'Absent',
+      'Eradicated',
+      'Extirpated',
+      'Recorded in error',
+    ]);
+    expect(occ?.definitions).toBeUndefined();
+    const allTerms = entries.flatMap((entry) => [
+      ...entry.observedValues,
+      ...(entry.publishedValues ?? []),
+      ...(entry.nonPresenceValues ?? []),
+      ...Object.keys(entry.definitions ?? {}),
+    ]);
+    for (const diverged of [
+      'Native non-endemic',
+      'Native endemic',
+      'Origin unknown',
+      'Invasiveness uncertain',
+      'Invasiveness not specified',
+      'Uncertain management',
+      'Occurrence not specified',
+    ]) {
+      expect(allTerms).not.toContain(diverged);
+    }
     for (const entry of entries) {
       expect(entry.description).toContain('non-exhaustive');
       expect(entry.description).toContain('whole value');
@@ -264,7 +341,7 @@ describe('reference vocabulary', () => {
     'renders complete static %s without requests and reassembles it from any resultOffset',
     async (topic) => {
       offline();
-      const full = await settle(runToolContract(listReferenceTool, { topic }));
+      const full = await settle(runToolContract(listReferenceTool, { topic, limit: 50 }));
       expectParity(full);
       expect(full.structuredContent).toMatchObject({ topic });
       const entries = (full.structuredContent as { entries: unknown[] }).entries;
@@ -275,7 +352,9 @@ describe('reference vocabulary', () => {
         entries.length,
         99,
       ]) {
-        const segment = await settle(runToolContract(listReferenceTool, { topic, resultOffset }));
+        const segment = await settle(
+          runToolContract(listReferenceTool, { topic, resultOffset, limit: 50 }),
+        );
         expectParity(segment);
         expect(segment.structuredContent).toMatchObject({
           resultOffset,
@@ -286,6 +365,14 @@ describe('reference vocabulary', () => {
         expect((segment.structuredContent as { entries: unknown[] }).entries).toEqual(
           entries.slice(resultOffset),
         );
+        if (resultOffset >= entries.length) {
+          expect(segment.structuredContent).toHaveProperty(
+            'notice',
+            expect.stringMatching(new RegExp(`${entries.length}.*resultOffset: 0`)),
+          );
+        } else {
+          expect(segment.structuredContent).not.toHaveProperty('notice');
+        }
       }
     },
   );
@@ -335,6 +422,47 @@ describe('reference vocabulary', () => {
       entries: [],
       notice: expect.stringContaining('same topic later'),
     });
+  });
+  it('characterizes external_id_types iucn caveat with zero upstream requests', async () => {
+    offline();
+    const result = await settle(runToolContract(listReferenceTool, { topic: 'external_id_types' }));
+    expectParity(result);
+    const entries = (
+      result.structuredContent as {
+        entries: { code: string; label: string; description: string }[];
+      }
+    ).entries;
+    const iucn = entries.find((entry) => entry.code === 'iucn');
+    expect(iucn).toBeDefined();
+    expect(iucn?.description).toContain('not a Red List assessment or threat category');
+  });
+  it('routes IUCN caveats to worms_get_traits IUCN Red List Category across reference and tool descriptions', async () => {
+    offline();
+    const result = await settle(runToolContract(listReferenceTool, { topic: 'external_id_types' }));
+    expectParity(result);
+    const entries = (
+      result.structuredContent as {
+        entries: { code: string; label: string; description: string }[];
+      }
+    ).entries;
+    const iucn = entries.find((entry) => entry.code === 'iucn');
+    expect(iucn).toBeDefined();
+    const surfaces = [
+      iucn!.description,
+      listReferenceTool.description,
+      getTraitsTool.description,
+      crosswalkIdTool.description,
+    ];
+    for (const text of surfaces) {
+      expect(text).toContain('worms_get_traits');
+      expect(text).toContain('IUCN Red List Category');
+      expect(text).toContain('Year Assessed');
+      expect(text).toContain('Criteria');
+      expect(text.toLowerCase()).toContain('reassessed');
+      expect(text.toLowerCase()).toContain('unassessed');
+    }
+    expect(contentText(result)).toContain('IUCN Red List Category');
+    expect(contentText(result)).toContain('Year Assessed');
   });
 });
 
@@ -458,7 +586,7 @@ describe('taxon resolution', () => {
       expect(url.searchParams.getAll('scientificnames[]')).toEqual(names.slice(0, 50));
       return Response.json(Array.from({ length: 50 }, () => []));
     });
-    const result = await settle(runToolContract(resolveTaxonTool, { names }));
+    const result = await settle(runToolContract(resolveTaxonTool, { names, limit: 50 }));
     expectParity(result);
     const data = result.structuredContent as {
       results: { input: string; inputIndex: number }[];
@@ -566,6 +694,7 @@ describe('taxon resolution', () => {
         fuzzy: true,
         marineOnly: false,
         extantOnly: false,
+        limit: 50,
       }),
     );
     expectParity(result);
@@ -589,7 +718,12 @@ describe('taxon resolution', () => {
           : new Response(null, { status: 204 }),
       );
       const result = await settle(
-        runToolContract(resolveTaxonTool, { vernacular: 'sea star', offset: 51, vernacularMatch }),
+        runToolContract(resolveTaxonTool, {
+          vernacular: 'sea star',
+          offset: 51,
+          vernacularMatch,
+          limit: 50,
+        }),
       );
       expectParity(result);
       expect(network.calls.map((url) => [url.pathname, url.searchParams.toString()])).toEqual([
@@ -751,6 +885,445 @@ describe('taxon resolution', () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ error: { data: { reason } } });
   });
+  it('characterizes single-request behavior for plain ASCII hyphen, non-empty apostrophe hit, and offset > 1', async () => {
+    const plainNetwork = fakeFetch(() => new Response(null, { status: 204 }));
+    const plain = await settle(
+      runToolContract(resolveTaxonTool, {
+        vernacular: 'blue-ringed octopus',
+        vernacularMatch: 'contains',
+      }),
+    );
+    expectParity(plain);
+    expect(plainNetwork.calls).toHaveLength(1);
+
+    const hitNetwork = fakeFetch(() => Response.json(rissosStraightMatches));
+    const hit = await settle(runToolContract(resolveTaxonTool, { vernacular: "Risso's dolphin" }));
+    expectParity(hit);
+    expect(hitNetwork.calls).toHaveLength(1);
+    expect(hit.structuredContent).not.toHaveProperty('notice');
+
+    const pagedNetwork = fakeFetch(() => new Response(null, { status: 204 }));
+    const paged = await settle(
+      runToolContract(resolveTaxonTool, { vernacular: 'Risso\u2019s dolphin', offset: 51 }),
+    );
+    expectParity(paged);
+    expect(pagedNetwork.calls).toHaveLength(1);
+    expect((paged.structuredContent as { notice: string }).notice).toContain('offset: 1');
+  });
+  it('normalizes underscores and whitespace and escapes \\ before % on exact scientific names while preserving input', async () => {
+    const submitted = [
+      'Carcinus_maenas',
+      'Carcinus__maenas',
+      'Carcinus maena_',
+      'Carcinus  maenas',
+      'Carcinus\tmaenas',
+      'Carcinus\nmaenas',
+      'Carcinus\r\nmaenas',
+      'Carcinus\u00A0maenas',
+      'Carcinus\u2003maenas',
+      'Carcinus maen%',
+      'Carcinus\\maenas',
+      'Carcinus maen\\%',
+    ];
+    const expectedOutbound = [
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maena',
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maenas',
+      'Carcinus maen\\%',
+      'Carcinus\\\\maenas',
+      'Carcinus maen\\\\\\%',
+    ];
+    const network = fakeFetch((url) => {
+      expect(url.pathname).toBe('/rest/AphiaRecordsByNames');
+      expect(url.searchParams.get('like')).toBe('false');
+      expect(url.searchParams.getAll('scientificnames[]')).toEqual(expectedOutbound);
+      return Response.json(
+        expectedOutbound.map((q) => (q === 'Carcinus maenas' ? carcinusMaenasMatch : [])),
+      );
+    });
+    const result = await settle(runToolContract(resolveTaxonTool, { names: submitted }));
+    expectParity(result);
+    expect(network.calls).toHaveLength(1);
+    const data = result.structuredContent as {
+      results: { input: string; matches: { aphiaId: number }[] }[];
+    };
+    expect(data.results.map((row) => row.input)).toEqual(submitted);
+    expect(data.results[0]?.matches).toMatchObject([{ aphiaId: 107381 }]);
+    expect(data.results[1]?.matches).toMatchObject([{ aphiaId: 107381 }]);
+    expect(data.results[2]?.matches).toEqual([]);
+    expect(data.results[9]?.matches).toEqual([]);
+    expect(data.results[11]?.matches).toEqual([]);
+  });
+  it('normalizes underscores and whitespace on fuzzy names without escaping % or \\', async () => {
+    const submitted = [
+      'Carcinus_maenas',
+      'Carcinus\u00A0\tmaenas',
+      'Carcinus maen%',
+      'Carcinus maen\\',
+    ];
+    const network = fakeFetch((url) => {
+      expect(url.pathname).toBe('/rest/AphiaRecordsByMatchNames');
+      expect(url.searchParams.getAll('scientificnames[]')).toEqual([
+        'Carcinus maenas',
+        'Carcinus maenas',
+        'Carcinus maen%',
+        'Carcinus maen\\',
+      ]);
+      return Response.json([carcinusMaenasMatch, carcinusMaenasMatch, [], []]);
+    });
+    const result = await settle(
+      runToolContract(resolveTaxonTool, { names: submitted, fuzzy: true }),
+    );
+    expectParity(result);
+    expect(network.calls).toHaveLength(1);
+    expect(result.structuredContent).toMatchObject({
+      mode: 'fuzzy',
+      results: submitted.map((input) => ({ input })),
+    });
+  });
+  it('combines scientific-name normalization and escaping with limit pagination and continuation', async () => {
+    const submitted = ['Carcinus_\u00A0maenas', 'Carcinus_maen%'];
+    const network = fakeFetch((url, _init, index) => {
+      if (index === 0) {
+        expect(url.searchParams.getAll('scientificnames[]')).toEqual(['Carcinus maenas']);
+        return Response.json([
+          [...carcinusMaenasMatch, record(880705, { scientificname: 'Carcinus maenas var. a' })],
+        ]);
+      }
+      expect(url.searchParams.getAll('scientificnames[]')).toEqual([
+        'Carcinus maenas',
+        'Carcinus maen\\%',
+      ]);
+      return Response.json([
+        [...carcinusMaenasMatch, record(880705, { scientificname: 'Carcinus maenas var. a' })],
+        [],
+      ]);
+    });
+    const first = await settle(runToolContract(resolveTaxonTool, { names: submitted, limit: 1 }));
+    expectParity(first);
+    expect(first.structuredContent).toMatchObject({
+      results: [
+        {
+          input: 'Carcinus_\u00A0maenas',
+          inputIndex: 0,
+          matchOffset: 0,
+          partialGroup: true,
+          matches: [{ aphiaId: 107381 }],
+        },
+      ],
+      nextInputOffset: 0,
+      nextMatchOffset: 1,
+      deferredCount: 2,
+    });
+    const second = await settle(
+      runToolContract(resolveTaxonTool, {
+        names: submitted,
+        inputOffset: 0,
+        matchOffset: 1,
+        limit: 2,
+      }),
+    );
+    expectParity(second);
+    expect(second.structuredContent).toMatchObject({
+      results: [
+        {
+          input: 'Carcinus_\u00A0maenas',
+          inputIndex: 0,
+          matchOffset: 1,
+          partialGroup: true,
+          matches: [{ aphiaId: 880705 }],
+        },
+        {
+          input: 'Carcinus_maen%',
+          inputIndex: 1,
+          matchOffset: 0,
+          partialGroup: false,
+          matches: [],
+        },
+      ],
+      nextInputOffset: null,
+      nextMatchOffset: null,
+      deferredCount: 0,
+    });
+    expect(network.calls).toHaveLength(2);
+  });
+  it.each([
+    'Risso\u2019s_dolphin',
+    'Risso\u2019s__dolphin',
+    'Risso\u2019s  dolphin',
+    'Risso\u2019s\tdolphin',
+    'Risso\u2019s\ndolphin',
+    'Risso\u2019s\r\ndolphin',
+    'Risso\u2019s\u00A0dolphin',
+    'Risso\u2019s\u2003dolphin',
+  ])(
+    'normalizes vernacular %j to single spaces before primary lookup and retains submitted input',
+    async (vernacular) => {
+      const network = fakeFetch((url) => {
+        expect(url.pathname).toBe(
+          `/rest/AphiaRecordsByVernacular/${encodeURIComponent('Risso\u2019s dolphin')}`,
+        );
+        return Response.json(rissosStraightMatches);
+      });
+      const result = await settle(runToolContract(resolveTaxonTool, { vernacular }));
+      expectParity(result);
+      expect(network.calls).toHaveLength(1);
+      expect(result.structuredContent).toMatchObject({
+        results: [{ input: vernacular, matches: [{ aphiaId: 137098 }] }],
+      });
+    },
+  );
+  it.each([
+    {
+      label: 'U+2019 right curly apostrophe',
+      vernacular: 'Risso\u2019s dolphin',
+      primary: 'Risso\u2019s dolphin',
+      retry: "Risso's dolphin",
+      vernacularMatch: 'exact' as const,
+      fixture: rissosStraightMatches,
+      expectedIds: [137098],
+    },
+    {
+      label: 'U+2018 left curly apostrophe',
+      vernacular: 'Risso\u2018s dolphin',
+      primary: 'Risso\u2018s dolphin',
+      retry: "Risso's dolphin",
+      vernacularMatch: 'exact' as const,
+      fixture: rissosStraightMatches,
+      expectedIds: [137098],
+    },
+    {
+      label: 'U+02BC modifier letter apostrophe',
+      vernacular: 'Risso\u02BCs dolphin',
+      primary: 'Risso\u02BCs dolphin',
+      retry: "Risso's dolphin",
+      vernacularMatch: 'exact' as const,
+      fixture: rissosStraightMatches,
+      expectedIds: [137098],
+    },
+    {
+      label: 'straight apostrophe retrying with U+2019 curly',
+      vernacular: "common pelican's foot",
+      primary: "common pelican's foot",
+      retry: 'common pelican\u2019s foot',
+      vernacularMatch: 'exact' as const,
+      fixture: pelicansCurlyMatches,
+      expectedIds: [138760],
+    },
+    ...(['\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212'] as const).map(
+      (dash) => ({
+        label: `typographic dash U+${dash.charCodeAt(0).toString(16).toUpperCase()}`,
+        vernacular: `blue${dash}ringed octopus`,
+        primary: `blue${dash}ringed octopus`,
+        retry: 'blue-ringed octopus',
+        vernacularMatch: 'contains' as const,
+        fixture: blueRingedHyphenMatches,
+        expectedIds: [342333, 342334],
+      }),
+    ),
+    {
+      label: 'mixed straight and curly apostrophes to ASCII',
+      vernacular: "a's b\u2019s",
+      primary: "a's b\u2019s",
+      retry: "a's b's",
+      vernacularMatch: 'exact' as const,
+      fixture: rissosStraightMatches,
+      expectedIds: [137098],
+    },
+    {
+      label: 'straight apostrophe plus en dash to ASCII',
+      vernacular: "pelican's blue\u2013ringed",
+      primary: "pelican's blue\u2013ringed",
+      retry: "pelican's blue-ringed",
+      vernacularMatch: 'contains' as const,
+      fixture: blueRingedHyphenMatches,
+      expectedIds: [342333, 342334],
+    },
+    {
+      label: 'curly apostrophe plus en dash to ASCII',
+      vernacular: 'Risso\u2019s blue\u2013ringed',
+      primary: 'Risso\u2019s blue\u2013ringed',
+      retry: "Risso's blue-ringed",
+      vernacularMatch: 'contains' as const,
+      fixture: blueRingedHyphenMatches,
+      expectedIds: [342333, 342334],
+    },
+  ])(
+    'retries empty offset-1 vernacular once for $label and names the matched string in notice',
+    async ({ vernacular, primary, retry, vernacularMatch, fixture, expectedIds }) => {
+      const network = fakeFetch((url, _init, index) => {
+        expect(url.searchParams.get('like')).toBe(String(vernacularMatch === 'contains'));
+        expect(url.searchParams.get('offset')).toBe('1');
+        if (index === 0) {
+          expect(url.pathname).toBe(
+            `/rest/AphiaRecordsByVernacular/${encodeURIComponent(primary)}`,
+          );
+          return new Response(null, { status: 204 });
+        }
+        expect(url.pathname).toBe(`/rest/AphiaRecordsByVernacular/${encodeURIComponent(retry)}`);
+        return Response.json(fixture);
+      });
+      const result = await settle(
+        runToolContract(resolveTaxonTool, { vernacular, vernacularMatch }),
+      );
+      expectParity(result);
+      expect(network.calls).toHaveLength(2);
+      expect(result.structuredContent).toMatchObject({
+        mode: 'vernacular',
+        results: [
+          {
+            input: vernacular,
+            matches: expectedIds.map((aphiaId) => ({ aphiaId })),
+          },
+        ],
+        notice: expect.stringContaining(retry),
+      });
+      expect((result.structuredContent as { notice: string }).notice).toContain('offset > 1');
+    },
+  );
+  it('emits the normal empty-vernacular notice when both primary and punctuation retry return empty', async () => {
+    const network = fakeFetch(() => new Response(null, { status: 204 }));
+    const result = await settle(
+      runToolContract(resolveTaxonTool, { vernacular: 'Risso\u2019s ghost' }),
+    );
+    expectParity(result);
+    expect(network.calls).toHaveLength(2);
+    expect(result.structuredContent).toMatchObject({
+      results: [{ input: 'Risso\u2019s ghost', matches: [] }],
+      notice:
+        'Call worms_resolve_taxon with vernacularMatch: "contains" to match part of a recorded common name, or with a broader vernacular.',
+    });
+  });
+  it('propagates transport errors on the vernacular punctuation retry atomically', async () => {
+    const network = fakeFetch((_url, _init, index) => {
+      if (index === 0) return new Response(null, { status: 204 });
+      throw new NetworkFailure('boom');
+    });
+    const result = await settle(
+      runToolContract(resolveTaxonTool, { vernacular: 'Risso\u2019s dolphin' }),
+    );
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      error: { data: { reason: 'upstream_unavailable' } },
+    });
+    expect(network.calls.length).toBeGreaterThanOrEqual(2);
+  });
+  it('composes vernacular normalization, punctuation retry, limit pagination, clampNotice, pastEndNotice, and vernacularMatch case-insensitivity', async () => {
+    const network = fakeFetch((url) => {
+      if (url.pathname.endsWith(encodeURIComponent('Risso\u2019s dolphin')))
+        return new Response(null, { status: 204 });
+      expect(url.pathname).toBe(
+        `/rest/AphiaRecordsByVernacular/${encodeURIComponent("Risso's dolphin")}`,
+      );
+      expect(url.searchParams.get('like')).toBe('true');
+      return Response.json(rissosStraightMatches);
+    });
+    const result = await settle(
+      runToolContract(resolveTaxonTool, {
+        vernacular: 'Risso\u2019s_\u00A0dolphin',
+        vernacularMatch: ' Contains ' as 'contains',
+        limit: 2000,
+        resultOffset: 5,
+      }),
+    );
+    expectParity(result);
+    expect(network.calls).toHaveLength(2);
+    expect(result.structuredContent).toMatchObject({
+      results: [{ input: 'Risso\u2019s_\u00A0dolphin', matches: [] }],
+      echo: { vernacularMatch: 'contains', offset: 1 },
+    });
+    const { notice } = result.structuredContent as { notice: string };
+    expect(notice).toContain("Risso's dolphin");
+    expect(notice).toContain('resultOffset is past the end');
+    expect(notice).toContain('clamped to 1000');
+
+    const pagedNetwork = fakeFetch((url) => {
+      if (url.pathname.endsWith(encodeURIComponent('blue\u2013ringed octopus')))
+        return new Response(null, { status: 204 });
+      return Response.json(blueRingedHyphenMatches);
+    });
+    const page1 = await settle(
+      runToolContract(resolveTaxonTool, {
+        vernacular: 'blue\u2013ringed  octopus',
+        vernacularMatch: 'CONTAINS' as 'contains',
+        limit: 1,
+        resultOffset: 0,
+      }),
+    );
+    const page2 = await settle(
+      runToolContract(resolveTaxonTool, {
+        vernacular: 'blue\u2013ringed  octopus',
+        vernacularMatch: 'CONTAINS' as 'contains',
+        limit: 1,
+        resultOffset: 1,
+      }),
+    );
+    expectParity(page1);
+    expectParity(page2);
+    expect(pagedNetwork.calls).toHaveLength(4);
+    expect(page1.structuredContent).toMatchObject({
+      results: [{ input: 'blue\u2013ringed  octopus', matches: [{ aphiaId: 342333 }] }],
+      nextResultOffset: 1,
+    });
+    expect(page2.structuredContent).toMatchObject({
+      results: [{ input: 'blue\u2013ringed  octopus', matches: [{ aphiaId: 342334 }] }],
+      nextResultOffset: null,
+    });
+  });
+  it.each([
+    [' EXACT ', 'exact', false],
+    ['Exact', 'exact', false],
+    ['Contains', 'contains', true],
+    ['\tCONTAINS\n', 'contains', true],
+  ] as const)(
+    'normalizes vernacularMatch %j to %s (like=%s) like type and recordStatus',
+    async (rawMatch, expected, expectedLike) => {
+      const network = fakeFetch((url) => {
+        expect(url.searchParams.get('like')).toBe(String(expectedLike));
+        return Response.json(rissosStraightMatches);
+      });
+      const result = await settle(
+        runToolContract(resolveTaxonTool, {
+          vernacular: "Risso's dolphin",
+          vernacularMatch: rawMatch as 'exact',
+        }),
+      );
+      expectParity(result);
+      expect(network.calls).toHaveLength(1);
+      expect(result.structuredContent).toMatchObject({
+        echo: { vernacularMatch: expected },
+      });
+    },
+  );
+  it('enforces normalized vernacularMatch against scientific names mode options', async () => {
+    offline();
+    const rejected = await settle(
+      runToolContract(resolveTaxonTool, {
+        names: ['Carcinus maenas'],
+        vernacularMatch: ' Contains ' as 'contains',
+      }),
+    );
+    expect(rejected.isError).toBe(true);
+    expect(rejected.structuredContent).toMatchObject({
+      error: { data: { reason: 'unsupported_mode_options' } },
+    });
+
+    const network = fakeFetch(() => Response.json([carcinusMaenasMatch]));
+    const accepted = await settle(
+      runToolContract(resolveTaxonTool, {
+        names: ['Carcinus maenas'],
+        vernacularMatch: ' EXACT ' as 'exact',
+      }),
+    );
+    expectParity(accepted);
+    expect(network.calls).toHaveLength(1);
+  });
 });
 
 /** Upstream AphiaSourcesByAphiaID rows (126436 and 104464, references shortened) plus a sparse row. */
@@ -907,7 +1480,49 @@ describe('taxon retrieval', () => {
       expect(network.calls).toHaveLength(2);
     },
   );
-  it.each(['original', ' original description ', 'unknown'])(
+  it.each([
+    ' original description ',
+    '\tORIGINAL DESCRIPTION\n',
+    '\u00A0original description\u00A0',
+  ])(
+    'trims surrounding whitespace on sourceUse %j while preserving submitted text in echo',
+    async (sourceUse) => {
+      const network = fakeFetch((url) =>
+        Response.json(
+          url.pathname === '/rest/AphiaRecordsByAphiaIDs'
+            ? [record(1)]
+            : [
+                { source_id: 1, use: 'original description' },
+                { source_id: 2, use: 'additional source' },
+                { source_id: 3, use: 'original description' },
+              ],
+        ),
+      );
+      const result = await settle(
+        runToolContract(getTaxonTool, {
+          aphiaIds: [1],
+          includeSources: true,
+          sourceUse,
+          limit: 1,
+          sourceOffset: 1,
+        }),
+      );
+      expectParity(result);
+      expect(network.calls).toHaveLength(2);
+      expect(result.structuredContent).toMatchObject({
+        results: [
+          {
+            sourceTotalCount: 2,
+            unfilteredSourceCount: 3,
+            sources: [{ sourceId: 3, use: 'original description' }],
+          },
+        ],
+        nextSourceOffset: null,
+        echo: { sourceUse },
+      });
+    },
+  );
+  it.each(['original', ' original ', 'unknown'])(
     'reports no matching source use %s without inventing an empty bibliography',
     async (sourceUse) => {
       fakeFetch((url) =>
@@ -1000,7 +1615,7 @@ describe('taxon retrieval', () => {
       expect(url.searchParams.getAll('aphiaids[]')).toEqual(ids.slice(0, 50).map(String));
       return Response.json(ids.slice(0, 50).map((id) => record(id)));
     });
-    const result = await settle(runToolContract(getTaxonTool, { aphiaIds: ids }));
+    const result = await settle(runToolContract(getTaxonTool, { aphiaIds: ids, limit: 50 }));
     expectParity(result);
     const data = result.structuredContent as {
       results: { requestedAphiaId: number; record: { aphiaId: number } }[];
@@ -1385,7 +2000,7 @@ describe('taxon retrieval', () => {
       expect(url.searchParams.getAll('aphiaids[]')).toEqual(ids.slice(0, 50).map(String));
       return new Response(null, { status: 204 });
     });
-    const result = await settle(runToolContract(getTaxonTool, { aphiaIds: ids }));
+    const result = await settle(runToolContract(getTaxonTool, { aphiaIds: ids, limit: 50 }));
     expectParity(result);
     const data = result.structuredContent as {
       results: { requestedAphiaId: number; found: boolean }[];
@@ -1750,6 +2365,7 @@ describe('classification', () => {
           offset: 51,
           marineOnly: false,
           extantOnly: false,
+          limit: 60,
         }),
       );
       expectParity(result);
@@ -1849,12 +2465,132 @@ describe('classification', () => {
         'notice',
         state === 'empty'
           ? `${linked} To broaden the children search, call worms_get_classification with marineOnly: false or extantOnly: false.`
-          : linked,
+          : state === 'past the end'
+            ? `${linked} resultOffset is past the end of the 2 items; resubmit with resultOffset: 0 to restart from the beginning.`
+            : linked,
       );
       if (state === 'past the end') expect(result.structuredContent).toHaveProperty('children', []);
       expect(network.calls).toHaveLength(state === 'disabled' ? 2 : 3);
     },
   );
+  it('characterizes default classification calls without descendantRank across includeChildren modes', async () => {
+    for (const includeChildren of [false, true]) {
+      const network = fakeFetch(
+        withStatus(record(106763, { status: 'accepted', valid_AphiaID: 106763 }), (url) =>
+          url.pathname === '/rest/AphiaClassificationByAphiaID/106763'
+            ? Response.json({
+                AphiaID: 2,
+                rank: 'Kingdom',
+                child: { AphiaID: 106763, rank: 'Family' },
+              })
+            : Response.json([record(205755, { scientificname: 'Lupa', rank: 'Genus' })]),
+        ),
+      );
+      const result = await settle(
+        runToolContract(getClassificationTool, { aphiaId: 106763, includeChildren }),
+      );
+      expectParity(result);
+      const data = result.structuredContent as Record<string, unknown>;
+      expect(data.echo).toStrictEqual({
+        includeChildren,
+        marineOnly: true,
+        extantOnly: true,
+        offset: 1,
+      });
+      expect(data).not.toHaveProperty('filteredOutChildrenCount');
+      expect(network.calls).toHaveLength(includeChildren ? 3 : 2);
+      if (includeChildren) {
+        expect(data.children).toStrictEqual([
+          { aphiaId: 205755, scientificname: 'Lupa', rank: 'Genus' },
+        ]);
+        expect(data.page).toStrictEqual({
+          offset: 1,
+          pageSize: 50,
+          returnedCount: 1,
+          hasMore: false,
+          nextOffset: null,
+        });
+      } else {
+        expect(data).not.toHaveProperty('children');
+        expect(data).not.toHaveProperty('page');
+      }
+    }
+  });
+  it('rejects unknown non-blank descendantRank before any upstream request regardless of includeChildren', async () => {
+    offline();
+    for (const includeChildren of [true, false]) {
+      const result = await settle(
+        runToolContract(getClassificationTool, {
+          aphiaId: 106763,
+          includeChildren,
+          descendantRank: 'clade-not-a-rank',
+        }),
+      );
+      expect(result.isError).toBe(true);
+      const entry = declared(getClassificationTool, 'invalid_rank');
+      expect(result.structuredContent).toMatchObject({
+        error: {
+          code: entry.code,
+          data: {
+            reason: 'invalid_rank',
+            retryable: false,
+            recovery: { hint: entry.recovery },
+          },
+        },
+      });
+      const text = contentText(result);
+      expect(text).toContain('invalid_rank');
+      expect(text).toContain('worms_list_reference');
+      expect(text).toContain('ranks');
+    }
+  });
+  it('does not suggest offset: 1 when a populated descendant page at offset > 1 filters locally to zero', async () => {
+    const fiftyExtinct = Array.from({ length: 50 }, (_, i) =>
+      record(2000 + i, {
+        scientificname: `Fossil sp ${i}`,
+        rank: 'Species',
+        isMarine: 1,
+        isBrackish: 0,
+        isExtinct: 1,
+      }),
+    );
+    const network = fakeFetch(
+      withStatus(record(106763, { status: 'accepted', valid_AphiaID: 106763 }), (url) =>
+        url.pathname === '/rest/AphiaClassificationByAphiaID/106763'
+          ? Response.json({ AphiaID: 2, child: { AphiaID: 106763 } })
+          : Response.json(fiftyExtinct),
+      ),
+    );
+    const result = await settle(
+      runToolContract(getClassificationTool, {
+        aphiaId: 106763,
+        includeChildren: true,
+        descendantRank: 'species',
+        offset: 51,
+        marineOnly: true,
+        extantOnly: true,
+      }),
+    );
+    expectParity(result);
+    expect(network.calls).toHaveLength(3);
+    expect(result.structuredContent).toMatchObject({
+      children: [],
+      filteredOutChildrenCount: 50,
+      page: { offset: 51, pageSize: 50, returnedCount: 0, hasMore: null, nextOffset: 101 },
+      echo: {
+        includeChildren: true,
+        marineOnly: true,
+        extantOnly: true,
+        offset: 51,
+        descendantRank: 'Species',
+      },
+    });
+    const notice = (result.structuredContent as { notice?: string }).notice;
+    expect(notice).toBeDefined();
+    expect(notice).toContain('extantOnly: false');
+    expect(notice).not.toMatch(/offset:\s*1\b/);
+    expect(notice).not.toContain('offset: 1');
+  });
 });
 
 describe('schema boundaries', () => {
@@ -1973,7 +2709,7 @@ describe('schema boundaries', () => {
       runToolContract(listReferenceTool, { topic: 'invalid' as 'ranks' }),
     );
     expect(reference.structuredContent).toMatchObject({ error: { code: -32602 } });
-    for (const vernacularMatch of ['like', 'Contains', 'true']) {
+    for (const vernacularMatch of ['like', 'partial', 'true']) {
       const result = await settle(
         runToolContract(resolveTaxonTool, {
           vernacular: 'grouper',
